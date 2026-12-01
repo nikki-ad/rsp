@@ -10,6 +10,7 @@ from .services import (
     build_bbb_join_url,
     get_bbb_live_snapshot,
 )
+from accounts.choices import Role
 from accounts.permissions import is_operator, is_school_admin
 from django.contrib import messages
 from academic.models import AcademicYear
@@ -40,6 +41,13 @@ def online_class_list(request, language=False):
             academic_year__status=AcademicYear.Status.ACTIVE,
         ).select_related("academic_year", "bbb_configuration")
 
+    elif language and user.role == Role.TEACHER:
+        online_classes = OnlineClass.objects.filter(
+            teachers__user=user,
+            is_active=True,
+            academic_year__status=AcademicYear.Status.ACTIVE,
+        ).select_related("academic_year", "bbb_configuration")
+
     elif hasattr(user, "student_profile"):
 
         online_classes = OnlineClass.objects.filter(
@@ -51,7 +59,7 @@ def online_class_list(request, language=False):
             "bbb_configuration",
         ).distinct()
 
-    elif hasattr(user, "teacher_profile"):
+    elif not language and hasattr(user, "teacher_profile"):
 
         online_classes = OnlineClass.objects.filter(
             teachers=user.teacher_profile,
@@ -91,6 +99,11 @@ def join_online_class(request, class_id):
     if is_school_admin(user) or is_operator(user):
         role = "moderator"
 
+    elif online_class.is_language and user.role == Role.TEACHER:
+        if not online_class.teachers.filter(user=user).exists():
+            return redirect("language_online_list")
+        role = "moderator"
+
     elif hasattr(user, "student_profile"):
 
         if not online_class.students.filter(
@@ -101,7 +114,7 @@ def join_online_class(request, class_id):
         role = "attendee"
 
     # معلم
-    elif hasattr(user, "teacher_profile"):
+    elif not online_class.is_language and hasattr(user, "teacher_profile"):
 
         if not online_class.teachers.filter(
             id=user.teacher_profile.id,
