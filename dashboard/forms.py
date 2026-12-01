@@ -3,6 +3,7 @@ from core.jalali import JalaliDateField, JalaliDateTimeField
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Q
 from django.forms import inlineformset_factory
 from django.utils import timezone
 
@@ -502,7 +503,37 @@ def online_class_people(year_id):
     return list(groups.values())
 
 
+class LanguageOnlineTeacherField(forms.ModelMultipleChoiceField):
+    def _check_values(self, value):
+        # Accept profile IDs from forms rendered before the teacher choices switched to user IDs.
+        ids = [User._meta.pk.to_python(item) for item in value]
+        teachers = self.queryset.filter(Q(pk__in=ids) | Q(teacher_profile__pk__in=ids))
+        matched_ids = {
+            identifier
+            for pair in teachers.values_list("pk", "teacher_profile__pk")
+            for identifier in pair
+        }
+        for item in ids:
+            if item not in matched_ids:
+                raise DjangoValidationError(
+                    self.error_messages["invalid_choice"],
+                    code="invalid_choice",
+                    params={"value": item},
+                )
+        return teachers
+
+
 class LanguageOnlineClassForm(OnlineClassForm):
+    teachers = LanguageOnlineTeacherField(
+        queryset=User.objects.none(),
+        widget=forms.CheckboxSelectMultiple,
+        label="معلم‌ها",
+        required=False,
+    )
+
+    class Meta(OnlineClassForm.Meta):
+        exclude = ("teachers",)
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         from language_unit.models import LanguageGroup
@@ -514,8 +545,21 @@ class LanguageOnlineClassForm(OnlineClassForm):
             year = None
         groups = LanguageGroup.objects.filter(academic_year_id=year, is_active=True)
         self.fields["students"].queryset = StudentProfile.objects.filter(language_groups__in=groups).select_related("user").distinct()
-        self.fields["teachers"].queryset = TeacherProfile.objects.filter(is_language_teacher=True).select_related("user")
+        self.fields["teachers"].queryset = User.objects.filter(role=Role.TEACHER).order_by(
+            "last_name", "first_name", "username",
+        )
+        if not self.instance._state.adding:
+            self.initial.setdefault("teachers", list(self.instance.teachers.values_list("user_id", flat=True)))
         self.student_classroom_data = language_online_people(year)
+
+
+    def _save_m2m(self):
+        super()._save_m2m()
+        profiles = [
+            TeacherProfile.objects.get_or_create(user=teacher)[0]
+            for teacher in self.cleaned_data["teachers"]
+        ]
+        self.instance.teachers.set(profiles)
 
 
 def language_online_people(year):

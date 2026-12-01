@@ -776,13 +776,14 @@ def online_class_form(request, class_id=None, language=False):
             online_class.is_language = language
             if not online_class.pk:
                 online_class.created_by = request.user
-            online_class.save()
-            form.save_m2m()
-            log_activity(
-                request,
-                action="online_class_saved",
-                description=f"کلاس آنلاین «{online_class.title}» ذخیره شد.",
-            )
+            with transaction.atomic():
+                online_class.save()
+                form.save_m2m()
+                log_activity(
+                    request,
+                    action="online_class_saved",
+                    description=f"کلاس آنلاین «{online_class.title}» ذخیره شد.",
+                )
             messages.success(request, "کلاس آنلاین ذخیره شد.")
             return redirect(list_name)
     else:

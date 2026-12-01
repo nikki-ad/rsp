@@ -69,3 +69,51 @@ class LanguageOnlineTests(TestCase):
         with patch('online_classes.views.create_bbb_meeting') as create:
             self.client.get(reverse('join_online_class', args=[online.pk]))
             create.assert_not_called()
+
+    def test_role_only_teacher_can_join_multiple_assigned_classes(self):
+        teacher = CustomUser.objects.create_user(username="role_only", role=Role.TEACHER)
+        other = CustomUser.objects.create_user(username="another_teacher", role=Role.TEACHER)
+        self.client.force_login(self.manager)
+        url = reverse("language_online_create")
+        self.assertContains(self.client.get(url), teacher.username)
+        self.assertFalse(TeacherProfile.objects.filter(user=teacher).exists())
+
+        data = {
+            **self.data, "provider": "skyroom", "skyroom_url": "https://skyroom.example/room",
+            "teachers": [str(teacher.pk), str(self.teacher.user_id)],
+        }
+        for title in ("First language room", "Second language room"):
+            self.assertRedirects(
+                self.client.post(url, {**data, "title": title}),
+                reverse("language_online_manage"),
+            )
+        first = OnlineClass.objects.get(title="First language room")
+        edit_url = reverse("language_online_edit", args=[first.pk])
+        edit = self.client.get(edit_url)
+        self.assertIn(teacher.pk, edit.context["form"].initial["teachers"])
+        self.assertRedirects(self.client.post(edit_url, {**data, "title": first.title}),
+                             reverse("language_online_manage"))
+        invalid = self.client.post(url, {**data, "teachers": [str(self.student.user_id)]})
+        self.assertIn("teachers", invalid.context["form"].errors)
+        unassigned = OnlineClass.objects.create(
+            title="Unassigned room", academic_year=self.year, is_language=True,
+            provider="skyroom", skyroom_url=data["skyroom_url"],
+        )
+
+        self.client.force_login(teacher)
+        listing = self.client.get(reverse("language_online_list"))
+        self.assertContains(listing, first.title)
+        self.assertContains(listing, "Second language room")
+        self.assertNotContains(listing, unassigned.title)
+        self.assertRedirects(self.client.get(reverse("join_online_class", args=[first.pk])),
+                             data["skyroom_url"], fetch_redirect_response=False)
+        self.client.force_login(other)
+        self.assertRedirects(self.client.get(reverse("join_online_class", args=[first.pk])),
+                             reverse("language_online_list"))
+
+        teacher.role = Role.STUDENT
+        teacher.save(update_fields=["role"])
+        self.client.force_login(teacher)
+        self.assertNotContains(self.client.get(reverse("language_online_list")), first.title)
+        self.assertRedirects(self.client.get(reverse("join_online_class", args=[first.pk])),
+                             reverse("online_class_list"))
