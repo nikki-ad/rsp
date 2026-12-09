@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from core.models import BaseModel
 
@@ -15,7 +16,25 @@ class EducationalMaterial(BaseModel):
         on_delete=models.CASCADE,
         related_name="materials",
         verbose_name="معلم",
+        null=True,
+        blank=True,
     )
+
+    manager_author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name="ثبت‌کننده مدیریتی",
+        null=True,
+        blank=True,
+    )
+
+    @property
+    def author_label(self):
+        if self.teacher_id:
+            user = self.teacher.user
+            return f"معلم: {user.get_full_name() or user.username}"
+        return "ثبت‌کننده: مدیریت"
 
     title = models.CharField(
         max_length=200,

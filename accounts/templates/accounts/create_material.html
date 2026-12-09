@@ -9,7 +9,7 @@
         <p>برای کلاس {{ classroom.name }}</p>
     </div>
     <div class="page-header-actions">
-        <a class="btn btn-ghost" href="{% url 'teacher_class_detail' classroom.id %}">بازگشت</a>
+        <a class="btn btn-ghost" href="{% firstof back_route 'teacher_class_detail' as return_route %}{% url return_route classroom.id %}">بازگشت</a>
     </div>
 </div>
 
