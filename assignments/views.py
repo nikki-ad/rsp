@@ -59,17 +59,16 @@ def student_assignment_list(request):
 @login_required
 @school_teacher_only
 def create_assignment(request, classroom_id):
-    teacher, denied = _teacher_or_denied(request)
-    if denied:
-        return denied
-
-
-    classroom = get_object_or_404(
-        Classroom,
-        id=classroom_id,
-        teacher_assignments__teacher=teacher,
-        academic_year__status=AcademicYear.Status.ACTIVE,
-    )
+    manager_view = is_school_admin(request.user)
+    teacher = None
+    classrooms = Classroom.objects.filter(academic_year__status=AcademicYear.Status.ACTIVE)
+    if not manager_view:
+        teacher, denied = _teacher_or_denied(request)
+        if denied:
+            return denied
+        classrooms = classrooms.filter(teacher_assignments__teacher=teacher)
+    classroom = get_object_or_404(classrooms, pk=classroom_id)
+    back_route = "manager_class_assignments" if manager_view else "teacher_class_detail"
 
     if request.method == "POST":
 
@@ -83,6 +82,8 @@ def create_assignment(request, classroom_id):
             assignment = form.save(commit=False)
 
             assignment.teacher = teacher
+            if manager_view:
+                assignment.manager_author = request.user
             assignment.classroom = classroom
 
             assignment.save()
@@ -92,7 +93,7 @@ def create_assignment(request, classroom_id):
                 action="assignment_created",
                 description=(
                     f"تکلیف «{assignment.title}» "
-                    f"برای کلاس {classroom} توسط معلم ایجاد شد."
+                    f"برای کلاس {classroom} ایجاد شد."
                 ),
             )
 
@@ -113,7 +114,7 @@ def create_assignment(request, classroom_id):
 
             return upload_success(
                 request,
-                "teacher_class_detail",
+                back_route,
                 classroom_id=classroom.id,
             )
 
@@ -127,6 +128,7 @@ def create_assignment(request, classroom_id):
         {
             "form": form,
             "classroom": classroom,
+            "back_route": back_route,
         }
     )
 
@@ -180,18 +182,18 @@ def submit_assignment(request, assignment_id):
                 ),
             )
 
-            teacher_user = assignment.teacher.user
-
-            create_notification(
-                recipient=teacher_user,
-                notification_type=notification_constants.ASSIGNMENT,
-                title="پاسخ جدید برای تکلیف",
-                message=f"{student.user.get_full_name()} پاسخ تکلیف «{assignment.title}» را ارسال کرد.",
-                url=reverse(
-                    "assignment_submissions",
-                    args=[assignment.id],
-                ),
-            )
+            author = assignment.teacher.user if assignment.teacher_id else assignment.manager_author
+            if author is not None:
+                create_notification(
+                    recipient=author,
+                    notification_type=notification_constants.ASSIGNMENT,
+                    title="پاسخ جدید برای تکلیف",
+                    message=f"{student.user.get_full_name()} پاسخ تکلیف «{assignment.title}» را ارسال کرد.",
+                    url=reverse(
+                        "assignment_submissions",
+                        args=[assignment.id],
+                    ),
+                )
 
             return redirect(
                 "student_dashboard"

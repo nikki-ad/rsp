@@ -4,7 +4,8 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from core.test_workflow_updates import WorkflowUpdateTests
-from academic.models import Classroom
+from academic.models import Classroom, Enrollment
+from notifications.models import Notification
 from assignments.models import Assignment
 from materials.models import EducationalMaterial
 
@@ -72,3 +73,53 @@ class ManagerContentBrowserTests(TestCase):
         self.assertEqual(len(first),30)
         self.assertEqual(len(second),3)
         self.assertEqual(len({x.pk for x in [*first,*second]}),33)
+
+    def test_manager_can_publish_class_content_and_receive_assignment_reply(self):
+        class_args = [self.extra_class.pk]
+        self.client.force_login(self.manager)
+        material_url = reverse("create_class_material", args=class_args)
+        assignment_url = reverse("create_assignment", args=class_args)
+        material_list = reverse("manager_class_materials", args=class_args)
+        assignment_list = reverse("manager_class_assignments", args=class_args)
+        self.assertContains(self.client.get(material_list), material_url)
+        self.assertContains(self.client.get(assignment_list), assignment_url)
+
+        self.assertRedirects(self.client.post(material_url, {
+            "title": "مطلب مدیریت", "content_type": "text", "content": "متن مطلب",
+        }), material_list)
+        material = self.extra_class.materials.get(title="مطلب مدیریت")
+        self.assertEqual(material.manager_author, self.manager)
+        self.assertIsNone(material.teacher_id)
+
+
+        enrollment = Enrollment.objects.get(student=self.student)
+        enrollment.classroom = self.extra_class
+        enrollment.save(update_fields=["classroom"])
+        self.assertRedirects(self.client.post(assignment_url, {
+            "title": "تکلیف مدیریت", "description": "متن تکلیف",
+        }), assignment_list)
+        assignment = self.extra_class.assignments.get(title="تکلیف مدیریت")
+        self.assertEqual(assignment.manager_author, self.manager)
+        self.assertIsNone(assignment.teacher_id)
+        self.assertTrue(Notification.objects.filter(recipient=self.student_user, title__contains=assignment.title).exists())
+
+        self.client.force_login(self.student_user)
+        self.assertContains(self.client.get(reverse("student_material_list")), material.title)
+        self.assertContains(self.client.get(reverse("student_assignment_list")), assignment.title)
+        self.assertRedirects(self.client.post(reverse("submit_assignment", args=[assignment.pk]), {
+            "answer_text": "پاسخ دانش‌آموز",
+        }), reverse("student_dashboard"))
+        self.assertTrue(Notification.objects.filter(recipient=self.manager, message__contains=assignment.title).exists())
+
+    def test_creation_respects_classroom_and_role_permissions(self):
+        for route in ["create_class_material", "create_assignment"]:
+            url = reverse(route, args=[self.extra_class.pk])
+            for user, status in [(self.student_user, 403), (self.teacher_user, 404)]:
+                self.client.force_login(user)
+                self.assertEqual(self.client.post(url, {}).status_code, status)
+
+        self.client.force_login(self.manager)
+        self.year.status = "archived"
+        self.year.save(update_fields=["status"])
+        for route in ["create_class_material", "create_assignment"]:
+            self.assertEqual(self.client.post(reverse(route, args=[self.extra_class.pk]), {}).status_code, 404)

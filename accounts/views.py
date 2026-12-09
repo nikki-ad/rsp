@@ -1,4 +1,4 @@
-from accounts.permissions import school_teacher_only, language_teacher_redirect
+from accounts.permissions import is_school_admin, school_teacher_only, language_teacher_redirect
 from core.upload_progress import render_upload_form, upload_success
 from notifications.announcements import announcements_for, ensure_announcement_notifications
 from django.contrib import messages
@@ -155,23 +155,31 @@ def teacher_class_assignment_list(request, classroom_id):
 @login_required
 @school_teacher_only
 def create_material(request, classroom_id):
-    if not hasattr(request.user, "teacher_profile"):
+    manager_view = is_school_admin(request.user)
+    teacher = None if manager_view else getattr(request.user, "teacher_profile", None)
+    if not manager_view and teacher is None:
         return render(request, "dashboard/access_denied.html", status=403)
-    teacher = request.user.teacher_profile
-    classroom = get_object_or_404(Classroom, id=classroom_id, teacher_assignments__teacher=teacher, academic_year__status=AcademicYear.Status.ACTIVE)
+
+    classrooms = Classroom.objects.filter(academic_year__status=AcademicYear.Status.ACTIVE)
+    if not manager_view:
+        classrooms = classrooms.filter(teacher_assignments__teacher=teacher)
+    classroom = get_object_or_404(classrooms, pk=classroom_id)
+    back_route = "manager_class_materials" if manager_view else "teacher_class_detail"
     if request.method == "POST":
         form = EducationalMaterialCreateForm(request.POST, request.FILES, teacher=teacher, hide_classrooms=True)
         if form.is_valid():
             material = form.save(commit=False)
             material.teacher = teacher
+            if manager_view:
+                material.manager_author = request.user
             material.save()
             material.classrooms.add(classroom)
             for enrollment in classroom.enrollments.filter(is_active=True).select_related("student__user"):
                 create_notification(recipient=enrollment.student.user, notification_type=notification_constants.MATERIAL, title=f"مطلب آموزشی جدید: {material.title}", message=f"برای کلاس {classroom} یک مطلب آموزشی جدید منتشر شد.", url=reverse("student_material_list"))
-            return upload_success(request, "teacher_class_detail", classroom_id=classroom.id)
+            return upload_success(request, back_route, classroom_id=classroom.id)
     else:
         form = EducationalMaterialCreateForm(teacher=teacher, hide_classrooms=True)
-    return render_upload_form(request, "accounts/create_material.html", {"form": form, "classroom": classroom})
+    return render_upload_form(request, "accounts/create_material.html", {"form": form, "classroom": classroom, "back_route": back_route})
 
 
 @login_required
