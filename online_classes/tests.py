@@ -56,7 +56,9 @@ class OnlineClassTests(TestCase):
             response = self.client.get(reverse('join_online_class', args=[self.online.pk]))
         self.assertEqual(parse_qs(urlsplit(response.url).query)['role'], ['MODERATOR'])
 
-    def test_teacher_moderator_student_viewer_and_signed_roles(self):
+    @patch('online_classes.views.get_bbb_live_snapshot')
+    def test_teacher_moderator_student_viewer_and_signed_roles(self, live):
+        live.return_value = self.live_staff(self.teacher_user)
         for user, role in ((self.teacher_user, 'MODERATOR'), (self.student_user, 'VIEWER')):
             self.client.force_login(user)
             with patch('online_classes.views.register_attendance_hook'), patch('online_classes.views.create_bbb_meeting'):
@@ -66,6 +68,34 @@ class OnlineClassTests(TestCase):
             self.assertEqual(params['role'], [role])
             unsigned, checksum = query.rsplit('&checksum=', 1)
             self.assertEqual(checksum, hashlib.sha1(('join' + unsigned + self.config.secret).encode()).hexdigest())
+
+    def live_staff(self, user):
+        return {"running": True, "attendees": [{"role": "MODERATOR", "user_id": str(user.pk)}]}
+
+    @patch("online_classes.views.create_bbb_meeting")
+    @patch("online_classes.views.get_bbb_live_snapshot")
+    def test_student_entry_tracks_staff_without_creating_meeting(self, live, create):
+        self.client.force_login(self.student_user)
+        url = reverse("join_online_class", args=[self.online.pk])
+        operator = CustomUser.objects.create_user(username="op", role=Role.OPERATOR)
+        for staff in (self.teacher_user, operator, self.manager):
+            live.return_value = self.live_staff(staff)
+            self.assertEqual(self.client.get(url).status_code, 302)
+        live.return_value = self.live_staff(self.student_user)
+        self.assertTemplateUsed(self.client.get(url), "online_classes/wait.html")
+        create.assert_not_called()
+
+    @patch("online_classes.views.get_bbb_live_snapshot")
+    def test_wait_on_missing_meeting_or_api_error(self, live):
+        from django.core.cache import cache
+        self.client.force_login(self.student_user)
+        url = reverse("join_online_class", args=[self.online.pk])
+        live.side_effect = [{"running": False, "attendees": []}, ValueError("invalid")]
+        self.assertContains(self.client.get(url), "منتظر")
+        self.assertContains(self.client.get(url), "منتظر")
+        self.assertEqual(live.call_count, 1)
+        cache.delete(f"bbb:closed:{self.online.pk}:{self.config.pk}")
+        self.assertContains(self.client.get(url), "ارتباط")
 
     def test_selected_language_teacher_can_join(self):
         self.teacher.is_language_teacher = True
@@ -147,7 +177,7 @@ class OnlineClassTests(TestCase):
             build_bbb_join_url(self.online, self.student_user, 'attendee')
 
     def test_failed_create_does_not_redirect_to_bbb(self):
-        self.client.force_login(self.student_user)
+        self.client.force_login(self.teacher_user)
         with patch('online_classes.views.register_attendance_hook'), patch('online_classes.views.create_bbb_meeting', side_effect=ValueError('API failed')):
             response = self.client.get(reverse('join_online_class', args=[self.online.pk]))
         self.assertRedirects(response, reverse('online_class_list'))

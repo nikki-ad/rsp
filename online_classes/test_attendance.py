@@ -165,11 +165,11 @@ class AttendanceTests(TestCase):
             self.assertEqual(get.call_count, 1)
 
     def test_hook_failure_never_blocks_join(self):
-        self.client.force_login(self.student_user)
+        self.client.force_login(self.teacher_user)
         with patch('online_classes.views.register_attendance_hook', side_effect=ValueError), patch('online_classes.views.create_bbb_meeting'):
             response = self.client.get(reverse('join_online_class', args=[self.online.pk]))
         self.assertEqual(response.status_code, 302)
-        self.assertIn('VIEWER', response.url)
+        self.assertIn('MODERATOR', response.url)
 
     def test_registration_is_post_only_and_errors_do_not_include_credentials(self):
         url = reverse('enable_attendance_tracking', args=[self.online.pk])

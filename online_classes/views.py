@@ -1,3 +1,7 @@
+from uuid import UUID
+
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
@@ -74,6 +78,35 @@ def online_class_list(request, language=False):
 
 
 
+def student_entry_status(online_class):
+    # Share only closed results across waiting students. Always recheck before granting entry.
+    key = f"bbb:closed:{online_class.pk}:{online_class.bbb_configuration_id}"
+    cached = cache.get(key)
+    if cached is not None:
+        return False, cached
+    try:
+        snapshot = get_bbb_live_snapshot(online_class)
+    except (requests.RequestException, ValueError):
+        cache.set(key, True, 4)
+        return False, True
+
+    moderators = set()
+    if snapshot["running"]:
+        for attendee in snapshot["attendees"]:
+            if attendee.get("role") != "MODERATOR":
+                continue
+            try:
+                moderators.add(UUID(str(attendee.get("user_id"))))
+            except ValueError:
+                continue
+    for user in get_user_model().objects.filter(pk__in=moderators, is_active=True):
+        if (is_school_admin(user) or is_operator(user)
+                or online_class.teachers.filter(user=user).exists()):
+            return True, False
+    cache.set(key, False, 4)
+    return False, False
+
+
 @login_required
 @never_cache
 def join_online_class(request, class_id):
@@ -135,18 +168,25 @@ def join_online_class(request, class_id):
         if not online_class.bbb_configuration:
             return redirect("online_class_list")
 
-        # Register before creating the meeting so the first actual join is captured.
-        # Hook support is optional at the provider and must not block class entry.
-        try:
-            register_attendance_hook(online_class)
-        except (requests.RequestException, ValueError):
-            pass
+        if role == "attendee":
+            allowed, unavailable = student_entry_status(online_class)
+            if not allowed:
+                return render(request, "online_classes/wait.html", {
+                    "online_class": online_class, "unavailable": unavailable,
+                })
+        else:
+            # Register before creating the meeting so the first actual join is captured.
+            # Hook support is optional at the provider and must not block class entry.
+            try:
+                register_attendance_hook(online_class)
+            except (requests.RequestException, ValueError):
+                pass
 
-        try:
-            create_bbb_meeting(online_class)
-        except (requests.RequestException, ValueError):
-            messages.error(request, "اتصال به BBB برقرار نشد. مدیر سامانه تنظیمات سرویس را بررسی کند.")
-            return redirect("online_class_list")
+            try:
+                create_bbb_meeting(online_class)
+            except (requests.RequestException, ValueError):
+                messages.error(request, "اتصال به BBB برقرار نشد. مدیر سامانه تنظیمات سرویس را بررسی کند.")
+                return redirect("online_class_list")
 
         join_url = build_bbb_join_url(
             online_class=online_class,
