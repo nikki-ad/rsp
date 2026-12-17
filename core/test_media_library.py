@@ -61,3 +61,9 @@ class MediaLibraryTests(TestCase):
         (self.root / "unused.pdf").write_bytes(b"different content")
         self.client.post(reverse("admin:core_medialibrary_delete", args=[token]), {"confirm": "yes"})
         self.assertTrue((self.root / "unused.pdf").exists())
+
+    def test_admin_inventory_page(self):
+        response = self.client.get(reverse("admin:core_medialibrary_changelist"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "used.pdf")
+        self.assertContains(response, "unused.pdf")
