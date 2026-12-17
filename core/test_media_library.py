@@ -31,19 +31,22 @@ class MediaLibraryTests(TestCase):
     def tokens(self):
         return {r["name"]: r["token"] for r in inventory(references())}
 
-    def test_inventory_and_protection(self):
+    def test_inventory_and_detach(self):
         rows = {r["name"]: r for r in inventory(references())}
         self.assertTrue(rows["used.pdf"]["references"])
         self.assertFalse(rows["unused.pdf"]["references"])
         url = reverse("admin:core_medialibrary_delete_file", args=[rows["used.pdf"]["token"]])
-        self.client.post(url, {"confirm": "yes"})
-        self.assertTrue((self.root / "used.pdf").exists())
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(url, {"confirm": "yes"})
+        self.assertFalse((self.root / "used.pdf").exists())
+        self.assertEqual(Message.objects.get(file="").file.name, "")
 
     def test_delete_unused_requires_confirmation(self):
         url = reverse("admin:core_medialibrary_delete_file", args=[self.tokens()["unused.pdf"]])
         self.assertEqual(self.client.get(url).status_code, 200)
         self.assertTrue((self.root / "unused.pdf").exists())
-        self.assertEqual(self.client.post(url, {"confirm": "yes"}).status_code, 302)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.client.post(url, {"confirm": "yes"}).status_code, 302)
         self.assertFalse((self.root / "unused.pdf").exists())
 
     def test_file_and_admin_permissions(self):
@@ -67,3 +70,20 @@ class MediaLibraryTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "used.pdf")
         self.assertContains(response, "unused.pdf")
+
+    def test_bulk_confirmation_and_delete(self):
+        tokens = list(self.tokens().values())
+        url = reverse("admin:core_medialibrary_bulk_delete")
+        self.assertEqual(self.client.post(url, {"tokens": tokens}).status_code, 200)
+        self.assertTrue((self.root / "used.pdf").exists())
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.client.post(url, {"tokens": tokens, "confirm": "yes"}).status_code, 302)
+        self.assertFalse((self.root / "used.pdf").exists())
+        self.assertFalse((self.root / "unused.pdf").exists())
+
+    def test_filters(self):
+        url = reverse("admin:core_medialibrary_changelist")
+        for scope, present, absent in [("used", "used.pdf", "unused.pdf"), ("unused", "unused.pdf", "used.pdf")]:
+            response = self.client.get(url, {"scope": scope})
+            self.assertContains(response, present)
+            self.assertNotContains(response, absent)
