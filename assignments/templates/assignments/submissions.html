@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load rsp_attachments %}
 
 {% block title %}پاسخ‌های تکلیف | RSP{% endblock %}
 
@@ -35,7 +36,7 @@
             {% include "components/teacher_feedback.html" %}
 
             <div class="card-actions">
-                {% if submission.file %}
+                {% if submission.file %}{% attachment_links submission "file" %}
                     <a class="btn btn-ghost" href="{% url 'download_submission_file' submission.id %}">دریافت فایل پاسخ</a>
                 {% endif %}
                 {% if not manager_view %}<a class="btn btn-primary" href="{% url 'evaluate_submission' submission.id %}">

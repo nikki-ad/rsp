@@ -1,3 +1,4 @@
+from core.attachments import MultipleUploadsMixin
 from django import forms
 from core.jalali import JalaliDateField, JalaliDateTimeField
 from django.contrib.auth import get_user_model
@@ -327,7 +328,7 @@ class EnrollmentManageForm(forms.ModelForm):
         return cleaned_data
 
 
-class AnnouncementForm(forms.ModelForm):
+class AnnouncementForm(MultipleUploadsMixin, forms.ModelForm):
     publish_at = JalaliDateTimeField(label="زمان انتشار (شمسی)", initial=timezone.now)
 
     class Meta:
@@ -395,7 +396,7 @@ class ReportCardPeriodForm(forms.ModelForm):
         self.fields["academic_year"].required = True
 
 
-class ReportCardForm(forms.ModelForm):
+class ReportCardForm(MultipleUploadsMixin, forms.ModelForm):
     student_search = forms.CharField(
         label="جست‌وجوی دانش‌آموز", required=False,
         widget=forms.TextInput(attrs={"autocomplete": "off", "placeholder": "نام یا نام خانوادگی را بنویسید و از نتایج انتخاب کنید"}),

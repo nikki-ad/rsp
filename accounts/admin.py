@@ -1,3 +1,4 @@
+from core.attachment_admin import MultipleUploadsAdminMixin
 from core.jalali_admin import JalaliAdminMixin
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
@@ -6,7 +7,7 @@ from .models import *
 
 
 @admin.register(CustomUser)
-class CustomUserAdmin(JalaliAdminMixin, UserAdmin):
+class CustomUserAdmin(MultipleUploadsAdminMixin, JalaliAdminMixin, UserAdmin):
     list_display = (
         "username",
         "first_name",

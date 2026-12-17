@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load rsp_attachments %}
 
 {% block title %}گفت‌وگو | RSP{% endblock %}
 
@@ -30,7 +31,7 @@
                     <p>{{ message.text }}</p>
                 {% endif %}
 
-                {% if message.file %}
+                {% if message.file %}{% attachment_links message %}
                     <p><a href="{{ message.file.url }}">دریافت فایل</a></p>
                 {% endif %}
 

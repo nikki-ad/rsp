@@ -173,6 +173,7 @@ def create_material(request, classroom_id):
             if manager_view:
                 material.manager_author = request.user
             material.save()
+            form.save_attachments(material)
             material.classrooms.add(classroom)
             for enrollment in classroom.enrollments.filter(is_active=True).select_related("student__user"):
                 create_notification(recipient=enrollment.student.user, notification_type=notification_constants.MATERIAL, title=f"مطلب آموزشی جدید: {material.title}", message=f"برای کلاس {classroom} یک مطلب آموزشی جدید منتشر شد.", url=reverse("student_material_list"))

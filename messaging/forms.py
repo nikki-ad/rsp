@@ -1,9 +1,10 @@
+from core.attachments import MultipleUploadsMixin
 from django import forms
 
 from .models import Message
 
 
-class MessageForm(forms.ModelForm):
+class MessageForm(MultipleUploadsMixin, forms.ModelForm):
 
     class Meta:
         model = Message

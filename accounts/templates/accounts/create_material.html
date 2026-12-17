@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load rsp_attachments %}
 
 {% block title %}افزودن مطلب | RSP{% endblock %}
 
@@ -18,6 +19,7 @@
         {% csrf_token %}
         {{ form.non_field_errors }}
         {{ form.as_p }}
+        {% attachment_links form.instance %}
         <button class="btn btn-primary" type="submit">ذخیره مطلب</button>
     </form>
 </div>

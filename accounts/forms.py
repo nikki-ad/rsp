@@ -1,3 +1,4 @@
+from core.attachments import MultipleUploadsMixin
 from django import forms
 from core.jalali import JalaliDateField, JalaliDateInput
 from django.contrib.auth import get_user_model
@@ -287,7 +288,7 @@ class TeacherCreateForm(forms.Form):
         return user
 
 
-class ProfileForm(forms.ModelForm):
+class ProfileForm(MultipleUploadsMixin, forms.ModelForm):
     class Meta:
         model = User
         fields = ("first_name", "last_name", "email", "avatar")

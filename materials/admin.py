@@ -1,10 +1,11 @@
+from core.attachment_admin import MultipleUploadsAdminMixin
 from django.contrib import admin
 from .models import EducationalMaterial
 from core.admin import BaseAdmin
 
 
 @admin.register(EducationalMaterial)
-class EducationalMaterialAdmin(BaseAdmin):
+class EducationalMaterialAdmin(MultipleUploadsAdminMixin, BaseAdmin):
 
     list_display = (
         "title",

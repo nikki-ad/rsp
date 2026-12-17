@@ -1,3 +1,4 @@
+from core.attachments import MultipleUploadsMixin
 from django import forms
 from core.uploads import AttachmentFormMixin, AssignmentContentFormMixin, validate_video
 from core.feedback_forms import TeacherFeedbackFormMixin
@@ -34,7 +35,7 @@ class LanguageGroupForm(forms.ModelForm):
         self.fields["students"].queryset = students.order_by("user__last_name", "user__first_name")
 
 
-class LanguageMaterialForm(AttachmentFormMixin, forms.ModelForm):
+class LanguageMaterialForm(MultipleUploadsMixin, AttachmentFormMixin, forms.ModelForm):
     class Meta:
         model = LanguageMaterial
         fields = ("title", "content_type", "content", "file", "link")
@@ -66,13 +67,13 @@ class LanguageMaterialForm(AttachmentFormMixin, forms.ModelForm):
         return data
 
 
-class LanguageAssignmentForm(AssignmentContentFormMixin, forms.ModelForm):
+class LanguageAssignmentForm(MultipleUploadsMixin, AssignmentContentFormMixin, forms.ModelForm):
     class Meta:
         model = LanguageAssignment
         fields = ("title", "description", "file", "image", "video")
 
 
-class LanguageSubmissionForm(forms.ModelForm):
+class LanguageSubmissionForm(MultipleUploadsMixin, forms.ModelForm):
     class Meta:
         model = LanguageAssignmentSubmission
         fields = ("answer_text", "file")
@@ -84,7 +85,7 @@ class LanguageSubmissionForm(forms.ModelForm):
         return data
 
 
-class LanguageFeedbackForm(TeacherFeedbackFormMixin, forms.ModelForm):
+class LanguageFeedbackForm(MultipleUploadsMixin, TeacherFeedbackFormMixin, forms.ModelForm):
     class Meta:
         model = LanguageAssignmentSubmission
         fields = ("feedback_type", "teacher_feedback", "feedback_file")

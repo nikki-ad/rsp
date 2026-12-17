@@ -1,3 +1,4 @@
+from core.attachments import MultipleUploadsMixin
 from django import forms
 from core.uploads import AttachmentFormMixin, validate_video
 from .models import EducationalMaterial
@@ -19,7 +20,7 @@ def assigned_active_classrooms(teacher):
     )
 
 
-class EducationalMaterialCreateForm(AttachmentFormMixin, forms.ModelForm):
+class EducationalMaterialCreateForm(MultipleUploadsMixin, AttachmentFormMixin, forms.ModelForm):
 
     classrooms = forms.ModelMultipleChoiceField(
         queryset=Classroom.objects.none(),

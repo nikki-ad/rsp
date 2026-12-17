@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load rsp_attachments %}
 
 {% block title %}مطالب آموزشی من | RSP{% endblock %}
 
@@ -10,7 +11,7 @@
 <div class="announcement-list">
 {% for material in materials %}
     <div class="announcement-card">
-        <strong>{{ material.title }}</strong>
+        <strong>{{ material.title }}</strong>{% attachment_links material %}
         <p>نوع: {{ material.get_content_type_display }} · {{ material.author_label }}</p>
         {% if material.content %}<p>{{ material.content|linebreaksbr }}</p>{% endif %}
         {% if material.content_type == "file" or material.content_type == "image" or material.content_type == "video" %}<a class="btn btn-secondary" href="{% url 'download_material' material.id %}">دریافت فایل</a>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load rsp_attachments %}
 
 {% block title %}ارسال پاسخ | RSP{% endblock %}
 
@@ -23,6 +24,7 @@
         {% csrf_token %}
         {{ form.non_field_errors }}
         {{ form.as_p }}
+        {% attachment_links form.instance %}
         <button class="btn btn-primary" type="submit">ارسال پاسخ</button>
     </form>
 </div>

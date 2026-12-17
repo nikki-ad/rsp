@@ -1,10 +1,11 @@
+from core.attachments import MultipleUploadsMixin
 from django import forms
 from core.feedback_forms import TeacherFeedbackFormMixin
 from core.uploads import AssignmentContentFormMixin
 
 from .models import Assignment, AssignmentSubmission
 
-class AssignmentCreateForm(AssignmentContentFormMixin, forms.ModelForm):
+class AssignmentCreateForm(MultipleUploadsMixin, AssignmentContentFormMixin, forms.ModelForm):
 
     class Meta:
         model = Assignment
@@ -21,7 +22,7 @@ class AssignmentCreateForm(AssignmentContentFormMixin, forms.ModelForm):
             "file": "فایل تکلیف",
         }
 
-class AssignmentSubmissionForm(forms.ModelForm):
+class AssignmentSubmissionForm(MultipleUploadsMixin, forms.ModelForm):
 
     class Meta:
         model = AssignmentSubmission
@@ -38,7 +39,7 @@ class AssignmentSubmissionForm(forms.ModelForm):
 
 
 
-class AssignmentEvaluationForm(TeacherFeedbackFormMixin, forms.ModelForm):
+class AssignmentEvaluationForm(MultipleUploadsMixin, TeacherFeedbackFormMixin, forms.ModelForm):
 
     class Meta:
         model = AssignmentSubmission

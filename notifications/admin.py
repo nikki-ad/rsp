@@ -1,3 +1,4 @@
+from core.attachment_admin import MultipleUploadsAdminMixin
 from core.jalali_admin import JalaliAdminMixin
 from django.contrib import admin
 
@@ -49,7 +50,7 @@ from dashboard.forms import AnnouncementForm
 
 
 @admin.register(Announcement)
-class AnnouncementAdmin(JalaliAdminMixin, admin.ModelAdmin):
+class AnnouncementAdmin(MultipleUploadsAdminMixin, JalaliAdminMixin, admin.ModelAdmin):
     
     form = AnnouncementForm
 

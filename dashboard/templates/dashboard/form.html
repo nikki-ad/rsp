@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load rsp_attachments %}
 {% load static %}
 
 {% block title %}{{ page_title }} | RSP{% endblock %}
@@ -53,7 +54,8 @@ document.addEventListener("DOMContentLoaded", function () {
             {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
         </div>
         {% endfor %}
-        {% else %}{{ form.as_p }}{% endif %}
+        {% else %}{{ form.as_p }}
+        {% attachment_links form.instance %}{% endif %}
         <button class="btn btn-primary" type="submit">ذخیره</button>
     </form>
 </div>

@@ -1,3 +1,4 @@
+from core.attachment_admin import MultipleUploadsAdminMixin
 from core.jalali_admin import JalaliAdminMixin
 from django.contrib import admin
 
@@ -81,7 +82,7 @@ class CafeteriaReservationItemInline(admin.TabularInline):
 
 
 @admin.register(CafeteriaReservation)
-class CafeteriaReservationAdmin(JalaliAdminMixin, admin.ModelAdmin):
+class CafeteriaReservationAdmin(MultipleUploadsAdminMixin, JalaliAdminMixin, admin.ModelAdmin):
 
     list_display = (
         "student",

@@ -1,3 +1,4 @@
+from core.attachments import MultipleUploadsMixin
 from io import BytesIO
 
 from django import forms
@@ -9,7 +10,7 @@ from .access import eligible_students
 from .models import Exam, Question
 
 
-class ExamForm(forms.ModelForm):
+class ExamForm(MultipleUploadsMixin, forms.ModelForm):
     opens_at = JalaliDateTimeField(label="شروع بازه مجاز (به وقت تهران)")
     closes_at = JalaliDateTimeField(label="پایان قطعی آزمون (به وقت تهران)")
     students = forms.ModelMultipleChoiceField(queryset=None, label="شرکت‌کنندگان")

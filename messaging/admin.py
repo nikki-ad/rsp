@@ -1,3 +1,4 @@
+from core.attachment_admin import MultipleUploadsAdminMixin
 from django.contrib import admin
 
 from core.admin import BaseAdmin
@@ -25,7 +26,7 @@ class ConversationAdmin(BaseAdmin):
 
 
 @admin.register(Message)
-class MessageAdmin(BaseAdmin):
+class MessageAdmin(MultipleUploadsAdminMixin, BaseAdmin):
 
     list_display = (
         "conversation",

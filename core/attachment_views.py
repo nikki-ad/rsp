@@ -1,0 +1,75 @@
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.http import Http404, FileResponse
+from django.shortcuts import get_object_or_404
+from django.views.decorators.cache import never_cache
+from pathlib import Path
+
+from accounts.permissions import is_operator, is_school_admin
+from .attachments import ExtraAttachment
+
+
+@login_required
+@never_cache
+def download_extra(request, attachment_id):
+    attachment = get_object_or_404(ExtraAttachment.objects.select_related("content_type"), pk=attachment_id)
+    model = attachment.content_type.model_class()
+    if model is None:
+        raise Http404
+    parent = get_object_or_404(model, pk=attachment.object_id)
+    label = model._meta.label_lower
+    name = attachment.field_name
+    user = request.user
+    # Admin-site access uses the same model permission as the admin page.
+    admin_access = user.is_staff and user.has_perm(f"{model._meta.app_label}.view_{model._meta.model_name}")
+    if not admin_access:
+        if label == "assignments.assignment" and name in {"file", "image", "video"}:
+            from assignments.views import download_assignment_file
+            response = download_assignment_file(request, parent.pk, name)
+        elif label == "materials.educationalmaterial" and name == "file":
+            from materials.views import download_material
+            response = download_material(request, parent.pk)
+        elif label == "language_unit.languagematerial" and name == "file":
+            from language_unit.views import download_language_material
+            response = download_language_material(request, parent.pk)
+        elif label == "language_unit.languageassignment" and name in {"file", "image", "video"}:
+            from language_unit.views import download_language_assignment
+            response = download_language_assignment(request, parent.pk, name)
+        elif label in {"assignments.assignmentsubmission", "language_unit.languageassignmentsubmission"} and name in {"file", "feedback_file"}:
+            from core.feedback_access import authorized_submission
+            authorized_submission(request, model, parent.pk, language=label.startswith("language_unit."))
+            response = None
+        elif label == "messaging.message" and name == "file":
+            if user.pk not in (parent.conversation.participant_1_id, parent.conversation.participant_2_id):
+                raise PermissionDenied
+            response = None
+        elif label == "reports.studentreportcard" and name == "file":
+            from reports.views import download_report_card
+            response = download_report_card(request, parent.pk)
+        elif label == "online_exams.exam" and name == "question_pdf":
+            from online_exams.views import pdf
+            response = pdf(request, parent.pk)
+        elif label == "accounts.customuser" and name == "avatar":
+            if user.pk != parent.pk and not is_school_admin(user):
+                raise PermissionDenied
+            response = None
+        elif label == "notifications.announcement" and name == "image":
+            from notifications.announcements import announcements_for
+            if not (is_school_admin(user) or (is_operator(user) and parent.created_by_id == user.pk)
+                    or announcements_for(user).filter(pk=parent.pk).exists()):
+                raise PermissionDenied
+            response = None
+        elif label == "cafeteria.cafeteriareservation" and name == "receipt_image":
+            from accounts.choices import Role
+            if not (is_school_admin(user) or user.role == Role.FINANCE or parent.student.user_id == user.pk):
+                raise PermissionDenied
+            response = None
+        else:
+            raise PermissionDenied
+        if response is not None:
+            response.close()
+    try:
+        stream = attachment.storage().open(attachment.stored_name, "rb")
+    except FileNotFoundError as error:
+        raise Http404 from error
+    return FileResponse(stream, as_attachment=True, filename=Path(attachment.stored_name).name)

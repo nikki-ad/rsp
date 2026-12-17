@@ -4,7 +4,7 @@ from accounts.permissions import is_school_admin, is_language_teacher
 from core.uploads import attachment_response
 
 
-def download_feedback(request, model, submission_id, language=False):
+def authorized_submission(request, model, submission_id, language=False):
     filters = {}
     if not is_school_admin(request.user):
         filters["assignment__group__academic_year__status" if language else
@@ -27,4 +27,9 @@ def download_feedback(request, model, submission_id, language=False):
         else:
             raise PermissionDenied()
     submission = get_object_or_404(model, pk=submission_id, **filters)
+    return submission
+
+
+def download_feedback(request, model, submission_id, language=False):
+    submission = authorized_submission(request, model, submission_id, language)
     return attachment_response(submission.feedback_file)

@@ -638,6 +638,7 @@ def announcement_form(request, announcement_id=None):
             if is_new:
                 announcement.created_by = request.user
             announcement.save()
+            form.save_attachments(announcement)
             form.save_m2m()
             log_activity(
                 request,
@@ -723,6 +724,7 @@ def report_card_form(request, report_card_id=None):
             if instance is None:
                 report_card.created_by = request.user
             report_card.save()
+            form.save_attachments(report_card)
             log_activity(
                 request,
                 action="report_card_saved",

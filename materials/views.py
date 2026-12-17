@@ -57,6 +57,7 @@ def create_material(request):
             material = form.save(commit=False)
             material.teacher = teacher
             material.save()
+            form.save_attachments(material)
             form.save_m2m()
             for classroom in material.classrooms.all():
 

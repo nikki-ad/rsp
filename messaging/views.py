@@ -222,6 +222,7 @@ def chat_view(request, conversation_id):
             message.sender = request.user
 
             message.save()
+            form.save_attachments(message)
 
             conversation.last_message = message
             conversation.last_message_at = message.created_at

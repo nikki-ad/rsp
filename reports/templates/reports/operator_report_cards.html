@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load rsp_attachments %}
 {% block title %}کارنامه‌های کلاس‌های تحت نظارت | RSP{% endblock %}
 {% block content %}
 <div class="page-header"><h1>کارنامه‌های کلاس‌های تحت نظارت</h1></div>
 <div class="announcement-list">
-    {% for card in page %}
+    {% for card in page %}{% attachment_links card %}
         <article class="list-card">
             <h2>{{ card.period.title }}</h2>
             <p>{{ card.student }} · {{ card.period.academic_year }}</p>

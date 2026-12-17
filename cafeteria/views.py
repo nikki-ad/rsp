@@ -95,6 +95,7 @@ def upload_receipt(request, reservation_id):
             reservation.payment_status = "receipt_pending"
 
             reservation.save()
+            form.save_attachments(reservation)
             log_activity(
                 request,
                 action="cafeteria_receipt_uploaded",

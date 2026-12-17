@@ -1,3 +1,4 @@
+from core.attachment_admin import MultipleUploadsAdminMixin
 from core.jalali_admin import JalaliAdminMixin
 from django.contrib import admin
 
@@ -13,7 +14,7 @@ class ReportCardPeriodAdmin(JalaliAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(StudentReportCard)
-class StudentReportCardAdmin(JalaliAdminMixin, admin.ModelAdmin):
+class StudentReportCardAdmin(MultipleUploadsAdminMixin, JalaliAdminMixin, admin.ModelAdmin):
     autocomplete_fields = ("student", "period")
     exclude = ("title",)
 

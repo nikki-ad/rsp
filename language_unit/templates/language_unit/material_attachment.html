@@ -1,2 +1,5 @@
+{% load rsp_attachments %}
 {% if material.file %}<a href="{% url 'download_language_material' material.id %}">دریافت فایل مطلب</a>{% endif %}
 {% if material.link %}<a href="{{ material.link }}" target="_blank" rel="noopener">مشاهده لینک</a>{% endif %}
+
+{% attachment_links material %}

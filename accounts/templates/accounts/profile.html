@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load rsp_attachments %}
 
 {% block title %}پروفایل | RSP{% endblock %}
 
@@ -29,7 +30,7 @@
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {{ form.non_field_errors }}
-        {{ form.as_p }}
+        {{ form.as_p }}{% attachment_links user "avatar" %}
         {% if extra_form %}
             <hr>
             {{ extra_form.non_field_errors }}

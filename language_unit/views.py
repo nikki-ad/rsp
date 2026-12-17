@@ -110,6 +110,7 @@ def create_language_material(request, group_id):
         item = form.save(commit=False)
         item.group, item.teacher, item.created_by = group, teacher, request.user
         item.save()
+        form.save_attachments(item)
         for student in group.students.select_related("user"):
             create_notification(recipient=student.user,
                                 notification_type=notification_constants.MATERIAL,
@@ -155,6 +156,7 @@ def create_language_assignment(request, group_id):
         item = form.save(commit=False)
         item.group, item.teacher, item.created_by = group, teacher, request.user
         item.save()
+        form.save_attachments(item)
         for student in group.students.select_related("user"):
             create_notification(recipient=student.user,
                                 notification_type=notification_constants.ASSIGNMENT,
@@ -206,6 +208,7 @@ def submit_language_assignment(request, assignment_id):
         item = form.save(commit=False)
         item.assignment, item.student, item.created_by = assignment, student, request.user
         item.save()
+        form.save_attachments(item)
         create_notification(recipient=assignment.teacher.user,
                             notification_type=notification_constants.ASSIGNMENT,
                             title="پاسخ جدید تکلیف زبان",

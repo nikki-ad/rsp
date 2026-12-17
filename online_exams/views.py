@@ -133,6 +133,7 @@ def create(request, pk=None):
             if not existing:
                 exam.created_by = request.user
             exam.save()
+            form.save_attachments(exam)
             if existing:
                 exam.participations.all().delete()
             participants = []

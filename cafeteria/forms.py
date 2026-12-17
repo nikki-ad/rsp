@@ -1,3 +1,4 @@
+from core.attachments import MultipleUploadsMixin
 from django import forms
 
 
@@ -27,7 +28,7 @@ class CafeteriaWeeklyReservationForm(forms.Form):
 from .models import CafeteriaReservation
 
 
-class CafeteriaReceiptUploadForm(forms.ModelForm):
+class CafeteriaReceiptUploadForm(MultipleUploadsMixin, forms.ModelForm):
 
     class Meta:
         model = CafeteriaReservation

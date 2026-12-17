@@ -87,6 +87,7 @@ def create_assignment(request, classroom_id):
             assignment.classroom = classroom
 
             assignment.save()
+            form.save_attachments(assignment)
 
             log_activity(
                 request,
@@ -170,6 +171,7 @@ def submit_assignment(request, assignment_id):
                 submission.assignment = assignment
                 submission.student = student
                 submission.save()
+                form.save_attachments(submission)
             else:
                 form.save()
 

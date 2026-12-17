@@ -34,3 +34,5 @@ class BaseModel(models.Model):
 
     class Meta:
         abstract = True
+
+from .attachments import ExtraAttachment  # noqa: E402,F401

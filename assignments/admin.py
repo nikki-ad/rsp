@@ -1,3 +1,4 @@
+from core.attachment_admin import MultipleUploadsAdminMixin
 from django.contrib import admin
 
 from .models import Assignment
@@ -5,7 +6,7 @@ from core.admin import BaseAdmin
 
 
 @admin.register(Assignment)
-class AssignmentAdmin(BaseAdmin):
+class AssignmentAdmin(MultipleUploadsAdminMixin, BaseAdmin):
 
     list_display = (
         "title",
