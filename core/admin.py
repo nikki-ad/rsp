@@ -14,3 +14,5 @@ class BaseAdmin(JalaliAdminMixin, admin.ModelAdmin):
         if not obj.created_by:
             obj.created_by = request.user
         super().save_model(request, obj, form, change)
+
+from . import media_admin  # noqa: E402,F401

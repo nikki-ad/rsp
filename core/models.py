@@ -36,3 +36,10 @@ class BaseModel(models.Model):
         abstract = True
 
 from .attachments import ExtraAttachment  # noqa: E402,F401
+
+
+class MediaLibrary(ExtraAttachment):
+    class Meta:
+        proxy = True
+        verbose_name = "مدیریت رسانه"
+        verbose_name_plural = "مدیریت رسانه‌ها"

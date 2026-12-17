@@ -1,0 +1,49 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block content %}
+<div id="content-main">
+  <p>تعداد کل {{ count }} فایل، حجم کل {{ total|filesizeformat }}. فایل‌های متصل از این صفحه حذف نمی‌شوند.</p>
+  {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+  <form method="get" style="margin-bottom:20px">
+    <input name="q" value="{{ query }}" placeholder="جست‌وجوی نام یا مسیر">
+    <select name="scope">
+      <option value="all" {% if scope == "all" %}selected{% endif %}>همه وضعیت‌ها</option>
+      <option value="used" {% if scope == "used" %}selected{% endif %}>متصل به رکورد</option>
+      <option value="unused" {% if scope == "unused" %}selected{% endif %}>بدون اتصال ثبت‌شده</option>
+    </select>
+    <select name="root">
+      <option value="all" {% if root == "all" %}selected{% endif %}>همه محل‌ها</option>
+      <option value="media" {% if root == "media" %}selected{% endif %}>رسانه عمومی سامانه</option>
+      <option value="exam" {% if root == "exam" %}selected{% endif %}>فایل خصوصی آزمون</option>
+    </select>
+    <button type="submit">جست‌وجو</button>
+  </form>
+  <div style="overflow:auto">
+  <table>
+    <thead><tr><th>مسیر فایل</th><th>محل</th><th>حجم</th><th>آخرین تغییر</th><th>اتصال ثبت‌شده</th><th>عملیات</th></tr></thead>
+    <tbody>
+    {% for row in page %}
+      <tr>
+        <td style="overflow-wrap:anywhere">{{ row.name }}</td>
+        <td>{% if row.root == "exam" %}آزمون خصوصی{% else %}رسانه{% endif %}</td>
+        <td>{{ row.size|filesizeformat }}</td>
+        <td>{{ row.modified|date:'Y/m/d H:i' }}</td>
+        <td>{% if row.references %}{% for ref in row.references %}<div>{{ ref }}</div>{% endfor %}{% else %}بدون اتصال ثبت‌شده{% endif %}</td>
+        <td>
+          <a href="{% url 'admin:core_medialibrary_file' row.token %}" >دانلود</a>
+          <a href="{% url 'admin:core_medialibrary_file' row.token %}?preview=1" target="_blank" rel="noopener">پیش‌نمایش</a>
+          {% if can_delete and not row.references %}<a href="{% url 'admin:core_medialibrary_delete' row.token %}">حذف</a>{% endif %}
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="6">فایلی پیدا نشد.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p>
+    {% if page.has_previous %}<a href="?q={{ query|urlencode }}&amp;scope={{ scope|urlencode }}&amp;root={{ root|urlencode }}&amp;page={{ page.previous_page_number }}">قبلی</a>{% endif %}
+    صفحه {{ page.number }} از {{ page.paginator.num_pages }}
+    {% if page.has_next %}<a href="?q={{ query|urlencode }}&amp;scope={{ scope|urlencode }}&amp;root={{ root|urlencode }}&amp;page={{ page.next_page_number }}">بعدی</a>{% endif %}
+  </p>
+  <p>اتصال‌ها از فیلدهای فایل و پیوست‌های ثبت‌شده بررسی می‌شوند. ارجاع‌های احتمالی داخل متن یا لینک‌های خارجی نیاز به بررسی دستی دارند.</p>
+</div>
+{% endblock %}

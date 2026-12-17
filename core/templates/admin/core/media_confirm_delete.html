@@ -1,0 +1,10 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>فایل <strong>{{ name }}</strong> برای همیشه از دیسک حذف می‌شود. مطمئن شوید در متن‌ها یا لینک‌های دیگر استفاده نشده است.</p>
+<form method="post">
+  {% csrf_token %}
+  <label><input type="checkbox" name="confirm" value="yes" required> حذف فایل را تأیید می‌کنم</label>
+  <button type="submit">حذف دائمی</button>
+  <a href="{{ back }}">انصراف</a>
+</form>
+{% endblock %}
