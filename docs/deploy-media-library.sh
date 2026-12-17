@@ -89,7 +89,7 @@ systemctl stop rsp
 for list in existing added; do
  while IFS= read -r f; do
    [[ -z $f ]] && continue
-   mkdir -p "$app/$(dirname "$f")"
+   (umask 022; mkdir -p "$app/$(dirname "$f")")
    if [[ $list == existing ]]; then
      cat "$src/$f" > "$app/$f"
    else
