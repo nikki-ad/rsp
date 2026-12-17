@@ -35,12 +35,12 @@ class MediaLibraryTests(TestCase):
         rows = {r["name"]: r for r in inventory(references())}
         self.assertTrue(rows["used.pdf"]["references"])
         self.assertFalse(rows["unused.pdf"]["references"])
-        url = reverse("admin:core_medialibrary_delete", args=[rows["used.pdf"]["token"]])
+        url = reverse("admin:core_medialibrary_delete_file", args=[rows["used.pdf"]["token"]])
         self.client.post(url, {"confirm": "yes"})
         self.assertTrue((self.root / "used.pdf").exists())
 
     def test_delete_unused_requires_confirmation(self):
-        url = reverse("admin:core_medialibrary_delete", args=[self.tokens()["unused.pdf"]])
+        url = reverse("admin:core_medialibrary_delete_file", args=[self.tokens()["unused.pdf"]])
         self.assertEqual(self.client.get(url).status_code, 200)
         self.assertTrue((self.root / "unused.pdf").exists())
         self.assertEqual(self.client.post(url, {"confirm": "yes"}).status_code, 302)
@@ -59,7 +59,7 @@ class MediaLibraryTests(TestCase):
     def test_changed_file_is_not_deleted(self):
         token = self.tokens()["unused.pdf"]
         (self.root / "unused.pdf").write_bytes(b"different content")
-        self.client.post(reverse("admin:core_medialibrary_delete", args=[token]), {"confirm": "yes"})
+        self.client.post(reverse("admin:core_medialibrary_delete_file", args=[token]), {"confirm": "yes"})
         self.assertTrue((self.root / "unused.pdf").exists())
 
     def test_admin_inventory_page(self):
