@@ -51,3 +51,22 @@ class AttachmentBundleTests(TestCase):
         for name in ["accounts/student_dashboard.html","assignments/attachments.html","assignments/evaluate_submission.html","cafeteria/pending_receipts.html","assignments/submissions.html","dashboard/classroom_content.html","dashboard/report_card_students.html","language_unit/assignment_attachments.html","language_unit/student_dashboard.html","materials/student_material_list.html","language_unit/submissions.html","language_unit/material_attachment.html","materials/attachments.html","messaging/chat.html","reports/student_report_cards.html","online_exams/take.html","reports/operator_report_cards.html","online_exams/detail.html","components/teacher_feedback.html"]:
             with self.subTest(template=name):
                 get_template(name)
+
+    def test_primary_download_and_access(self):
+        item = ExtraAttachment.objects.first()
+        url = reverse("download_bundle_primary", args=[item.pk])
+        self.client.force_login(self.recipient)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(b"".join(response.streaming_content), b"0")
+        response.close()
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_individual_download_buttons_render(self):
+        from core.templatetags.rsp_attachments import attachment_links
+        item = ExtraAttachment.objects.first()
+        html = str(attachment_links(item.content_type.get_object_for_this_type(pk=item.object_id), "file"))
+        self.assertIn("data-attachment-downloads", html)
+        self.assertIn(reverse("download_bundle_primary", args=[item.pk]), html)
+        self.assertIn(reverse("download_attachment_bundle", args=[item.pk]), html)

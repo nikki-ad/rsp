@@ -45,6 +45,32 @@
 <script src="{% static 'js/content-forms.js' %}?v=20261003-1"></script>
     <script src="{% static 'js/upload-progress.js' %}?v=20261003-1"></script>
     <script>
+        document.addEventListener("click", function (event) {
+            const button = event.target.closest("[data-attachment-downloads]");
+            if (!button || button.disabled) return;
+            let urls;
+            try { urls = JSON.parse(button.dataset.attachmentDownloads); }
+            catch (_) { return; }
+            button.disabled = true;
+            const original = button.textContent;
+            let index = 0;
+            function downloadNext() {
+                if (index >= urls.length) {
+                    button.disabled = false;
+                    button.textContent = original;
+                    return;
+                }
+                button.textContent = "درخواست دانلود " + (index + 1) + " از " + urls.length;
+                const link = document.createElement("a");
+                link.href = urls[index++];
+                link.download = "";
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.setTimeout(downloadNext, 900);
+            }
+            downloadNext();
+        });
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {
                 navigator.serviceWorker.register("/sw.js").catch(console.error);

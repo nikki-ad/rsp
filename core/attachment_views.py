@@ -127,3 +127,22 @@ def download_bundle(request, attachment_id):
         output.close()
         raise
     return FileResponse(output, as_attachment=True, filename="attachments.zip", content_type="application/zip")
+
+
+@login_required
+@never_cache
+def download_bundle_primary(request, attachment_id):
+    item = get_object_or_404(ExtraAttachment.objects.select_related("content_type"), pk=attachment_id)
+    model = item.content_type.model_class()
+    if model is None:
+        raise Http404
+    parent = get_object_or_404(model, pk=item.object_id)
+    authorize_attachment(request, parent, item.field_name)
+    primary = getattr(parent, item.field_name)
+    if not primary:
+        raise Http404
+    try:
+        stream = primary.storage.open(primary.name, "rb")
+    except FileNotFoundError as error:
+        raise Http404 from error
+    return FileResponse(stream, as_attachment=True, filename=Path(primary.name).name)

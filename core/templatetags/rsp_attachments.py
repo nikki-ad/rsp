@@ -1,7 +1,8 @@
 from django import template
 from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
-from django.utils.html import format_html_join
+import json
+from django.utils.html import format_html, format_html_join
 
 from core.attachments import ExtraAttachment
 
@@ -42,12 +43,20 @@ def attachment_links(parent, field_name=""):
         files = files.filter(field_name=field_name)
     label = getattr(getattr(parent, "_meta", None), "label_lower", "")
     labels = LABELS.get(label, {})
-    seen = set()
-    links = []
+    groups = {}
     for item in files.order_by("field_name", "position", "pk"):
-        if item.field_name in seen:
-            continue
-        seen.add(item.field_name)
-        links.append((reverse("download_attachment_bundle", args=[item.pk]),
-                      labels.get(item.field_name, "دریافت همه پیوست‌ها")))
-    return format_html_join(" ", '<a class="btn btn-ghost" href="{}">{} (ZIP)</a>', links)
+        groups.setdefault(item.field_name, []).append(item)
+    links = []
+    for name, items in groups.items():
+        anchor = items[0]
+        label = labels.get(name, "دریافت همه پیوست‌ها")
+        urls = []
+        if getattr(parent, name, None):
+            urls.append(reverse("download_bundle_primary", args=[anchor.pk]))
+        urls.extend(reverse("download_extra_attachment", args=[item.pk]) for item in items)
+        links.append(format_html(
+            '<a class="btn btn-ghost" href="{}">{} (ZIP)</a> '
+            '<button type="button" class="btn btn-ghost" data-attachment-downloads="{}">دانلود جداگانه فایل‌ها</button>',
+            reverse("download_attachment_bundle", args=[anchor.pk]), label, json.dumps(urls),
+        ))
+    return format_html_join(" ", "{}", ((link,) for link in links))
