@@ -107,7 +107,7 @@ for list in existing added; do
  done < "$backup/$list.txt"
 done
 django check
-django migrate --noinput
+django migrate core 0001_extra_attachment --noinput
 systemctl start rsp
 systemctl is-active --quiet rsp
 curl -fsS --retry 5 --retry-delay 2 --resolve "$host:443:127.0.0.1" "https://$host/accounts/login/" -o /dev/null
