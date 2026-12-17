@@ -1,6 +1,6 @@
 {% load rsp_attachments %}
-{% if assignment.file %}<a href="{% url 'download_language_assignment' assignment.id 'file' %}">دریافت فایل تکلیف</a>{% endif %}
-{% if assignment.image %}<a href="{% url 'download_language_assignment' assignment.id 'image' %}">دریافت عکس تکلیف</a>{% endif %}
-{% if assignment.video %}<a href="{% url 'download_language_assignment' assignment.id 'video' %}">دریافت فیلم تکلیف</a>{% endif %}
+{% if assignment.file %}{% if not assignment|has_extra_attachments:"file" %}<a href="{% url 'download_language_assignment' assignment.id 'file' %}">دریافت فایل تکلیف</a>{% endif %}{% endif %}
+{% if assignment.image %}{% if not assignment|has_extra_attachments:"image" %}<a href="{% url 'download_language_assignment' assignment.id 'image' %}">دریافت عکس تکلیف</a>{% endif %}{% endif %}
+{% if assignment.video %}{% if not assignment|has_extra_attachments:"video" %}<a href="{% url 'download_language_assignment' assignment.id 'video' %}">دریافت فیلم تکلیف</a>{% endif %}{% endif %}
 
 {% attachment_links assignment %}

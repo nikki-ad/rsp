@@ -22,13 +22,13 @@
 {% if kind == "materials" %}
 <span class="badge badge-primary">{{ item.get_content_type_display }}</span>
 {% if item.content %}<div>{{ item.content|linebreaksbr }}</div>{% endif %}
-{% if item.file %}<a class="btn btn-secondary" href="{% url 'download_material' item.id %}" target="_blank" rel="noopener">دریافت فایل مطلب</a>
+{% if item.file %}{% if not item|has_extra_attachments:"file" %}<a class="btn btn-secondary" href="{% url 'download_material' item.id %}" target="_blank" rel="noopener">دریافت فایل مطلب</a>{% endif %}
 {% elif item.content_type == "link" and item.link %}<a class="btn btn-secondary" href="{{ item.link }}" target="_blank" rel="noopener">مشاهده لینک</a>{% endif %}
 {% else %}
 {% if user.is_school_admin %}<a class="btn btn-primary" href="{% url 'assignment_submissions' item.id %}">مشاهده و دریافت پاسخ‌ها</a>{% endif %}
 <div>{{ item.description|default:""|linebreaksbr }}</div>
-{% if item.image %}<a href="{% url 'download_assignment_attachment' item.id 'image' %}">دریافت عکس تکلیف</a>{% endif %}{% if item.video %}<a href="{% url 'download_assignment_attachment' item.id 'video' %}">دریافت فیلم تکلیف</a>{% endif %}
-{% if item.file %}<a class="btn btn-secondary" href="{% url 'download_assignment_attachment' item.id 'file' %}" target="_blank" rel="noopener">دریافت فایل تکلیف</a>{% endif %}
+{% if item.image %}{% if not item|has_extra_attachments:"image" %}<a href="{% url 'download_assignment_attachment' item.id 'image' %}">دریافت عکس تکلیف</a>{% endif %}{% endif %}{% if item.video %}{% if not item|has_extra_attachments:"video" %}<a href="{% url 'download_assignment_attachment' item.id 'video' %}">دریافت فیلم تکلیف</a>{% endif %}{% endif %}
+{% if item.file %}{% if not item|has_extra_attachments:"file" %}<a class="btn btn-secondary" href="{% url 'download_assignment_attachment' item.id 'file' %}" target="_blank" rel="noopener">دریافت فایل تکلیف</a>{% endif %}{% endif %}
 {% endif %}
 </article>
 {% empty %}<div class="empty-state">هنوز محتوایی برای این کلاس ثبت نشده است.</div>{% endfor %}

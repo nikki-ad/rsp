@@ -32,7 +32,7 @@
                 {% endif %}
 
                 {% if message.file %}{% attachment_links message %}
-                    <p><a href="{{ message.file.url }}">دریافت فایل</a></p>
+                    <p>{% if not message|has_extra_attachments:"file" %}<a href="{{ message.file.url }}">دریافت فایل</a>{% endif %}</p>
                 {% endif %}
 
                 <small>{{ message.created_at|jalali_datetime }}</small>

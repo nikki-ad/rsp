@@ -7,7 +7,7 @@
 <a class="btn btn-ghost" href="{% if language_feedback %}{% url 'language_assignment_submissions' submission.assignment_id %}{% else %}{% url 'assignment_submissions' submission.assignment_id %}{% endif %}">بازگشت به پاسخ‌ها</a></div>
 <details class="list-card"><summary>مشاهده پاسخ دانش‌آموز</summary>
 <p>{{ submission.answer_text|default:""|linebreaksbr }}</p>
-{% if submission.file %}<a class="btn btn-ghost" href="{% if language_feedback %}{% url 'download_language_submission' submission.id %}{% else %}{% url 'download_submission_file' submission.id %}{% endif %}">دریافت پاسخ دانش‌آموز</a>{% endif %}</details>
+{% if submission.file %}{% if not submission|has_extra_attachments:"file" %}<a class="btn btn-ghost" href="{% if language_feedback %}{% url 'download_language_submission' submission.id %}{% else %}{% url 'download_submission_file' submission.id %}{% endif %}">دریافت پاسخ دانش‌آموز</a>{% endif %}{% endif %}</details>
 <div class="card form-card"><form method="post" enctype="multipart/form-data" data-upload-progress>
 {% csrf_token %}
         {% attachment_links form.instance %}{{ form.non_field_errors }}

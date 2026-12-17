@@ -8,7 +8,7 @@
 {% if not has_started or admin and now >= exam.closes_at %}<a class="exam-danger" href="{% url 'exam_delete' exam.pk %}">حذف آزمون</a>{% endif %}
 </div>
 {% if has_started %}<p>آزمون شروع شده است؛ سؤال‌ها، کلید و زمان‌ها برای حفظ پاسخ‌های ثبت‌شده قابل ویرایش نیستند.</p>{% endif %}
-{% if exam.mode == 'pdf' %}{% attachment_links exam %}<a href="{% url 'exam_pdf' exam.pk %}">دریافت فایل سؤال‌ها</a>{% endif %}
+{% if exam.mode == 'pdf' %}{% attachment_links exam %}{% if not exam|has_extra_attachments:"question_pdf" %}<a href="{% url 'exam_pdf' exam.pk %}">دریافت فایل سؤال‌ها</a>{% endif %}{% endif %}
 {% if not exam.published %}<details><summary>پیش‌نمایش سؤال‌ها و کلید</summary>{% for q in questions %}<article class="exam-card"><h3>سؤال {{ q.number }}</h3>{{ q.text|exam_text }}{% for option in q.options %}<p>{{ forloop.counter }}. {{ option|exam_text }}</p>{% endfor %}<p>کلید: {{ q.correct_option|default_if_none:'ثبت نشده' }}</p></article>{% endfor %}</details>{% endif %}
 <h3>شرکت‌کنندگان و کارنامه‌ها</h3>
 {% if not exam.report_files_deleted %}<a class="exam-button" href="{% url 'exam_reports_zip' exam.pk %}">دریافت گروهی کارنامه‌ها (ZIP)</a>{% endif %}

@@ -8,7 +8,7 @@
         <article class="list-card">
             <h2>{{ card.period.title }}</h2>
             <p>{{ card.student }} · {{ card.period.academic_year }}</p>
-            <a class="btn btn-secondary" href="{% url 'download_report_card' card.id %}">دریافت کارنامه</a>
+            {% if not card|has_extra_attachments:"file" %}<a class="btn btn-secondary" href="{% url 'download_report_card' card.id %}">دریافت کارنامه</a>{% endif %}
         </article>
     {% empty %}
         <p>کارنامه‌ای برای کلاس‌های تحت نظارت ثبت نشده است.</p>

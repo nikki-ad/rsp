@@ -17,8 +17,16 @@ def download_extra(request, attachment_id):
     if model is None:
         raise Http404
     parent = get_object_or_404(model, pk=attachment.object_id)
+    authorize_attachment(request, parent, attachment.field_name)
+    try:
+        stream = attachment.storage().open(attachment.stored_name, "rb")
+    except FileNotFoundError as error:
+        raise Http404 from error
+    return FileResponse(stream, as_attachment=True, filename=Path(attachment.stored_name).name)
+
+def authorize_attachment(request, parent, name):
+    model = type(parent)
     label = model._meta.label_lower
-    name = attachment.field_name
     user = request.user
     # Admin-site access uses the same model permission as the admin page.
     admin_access = user.is_staff and user.has_perm(f"{model._meta.app_label}.view_{model._meta.model_name}")
@@ -68,8 +76,51 @@ def download_extra(request, attachment_id):
             raise PermissionDenied
         if response is not None:
             response.close()
+
+@login_required
+@never_cache
+def download_bundle(request, attachment_id):
+    from tempfile import SpooledTemporaryFile
+    from zipfile import ZipFile, ZIP_STORED
+    from shutil import copyfileobj
+    from django.utils.text import get_valid_filename
+
+    item = get_object_or_404(ExtraAttachment.objects.select_related("content_type"), pk=attachment_id)
+    model = item.content_type.model_class()
+    if model is None:
+        raise Http404
+    parent = get_object_or_404(model, pk=item.object_id)
+    authorize_attachment(request, parent, item.field_name)
+    extras = ExtraAttachment.objects.filter(content_type=item.content_type,
+        object_id=item.object_id, field_name=item.field_name).order_by("position", "pk")
+    primary = getattr(parent, item.field_name)
+    files = []
+    if primary:
+        files.append((primary.name, primary.storage, primary.name))
+    for extra in extras:
+        files.append((extra.stored_name, extra.storage(), extra.stored_name))
+    if not files:
+        raise Http404
+    output = SpooledTemporaryFile(max_size=8 * 1024 * 1024, mode="w+b")
+    used = set()
     try:
-        stream = attachment.storage().open(attachment.stored_name, "rb")
+        with ZipFile(output, "w", compression=ZIP_STORED, allowZip64=True) as archive:
+            for name, storage, stored in files:
+                basename = Path(name.replace(chr(92), "/")).name
+                basename = get_valid_filename(basename) or "attachment"
+                stem, suffix = Path(basename).stem, Path(basename).suffix
+                candidate, n = basename, 1
+                while candidate.casefold() in used:
+                    candidate = f"{stem}_{n}{suffix}"
+                    n += 1
+                used.add(candidate.casefold())
+                with storage.open(stored, "rb") as source, archive.open(candidate, "w", force_zip64=True) as dest:
+                    copyfileobj(source, dest, length=1024 * 1024)
+        output.seek(0)
     except FileNotFoundError as error:
-        raise Http404 from error
-    return FileResponse(stream, as_attachment=True, filename=Path(attachment.stored_name).name)
+        output.close()
+        raise Http404("یکی از فایل‌ها در دسترس نیست.") from error
+    except Exception:
+        output.close()
+        raise
+    return FileResponse(output, as_attachment=True, filename="attachments.zip", content_type="application/zip")

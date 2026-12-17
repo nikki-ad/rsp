@@ -37,7 +37,7 @@
 
             <div class="card-actions">
                 {% if submission.file %}{% attachment_links submission "file" %}
-                    <a class="btn btn-ghost" href="{% url 'download_submission_file' submission.id %}">دریافت فایل پاسخ</a>
+                    {% if not submission|has_extra_attachments:"file" %}<a class="btn btn-ghost" href="{% url 'download_submission_file' submission.id %}">دریافت فایل پاسخ</a>{% endif %}
                 {% endif %}
                 {% if not manager_view %}<a class="btn btn-primary" href="{% url 'evaluate_submission' submission.id %}">
                     {% if submission.has_feedback or submission.evaluation %}ویرایش پاسخ معلم{% else %}پاسخ معلم{% endif %}

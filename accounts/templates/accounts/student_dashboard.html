@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load rsp_attachments %}
 
 {% block title %}داشبورد دانش‌آموز | RSP{% endblock %}
 
@@ -104,7 +105,7 @@
 
 <div class="dashboard-section" id="materials"><div class="page-header"><div><h2>آخرین مطلب آموزشی</h2></div><a class="btn btn-ghost" href="{% url 'student_material_list' %}">مشاهده همه</a></div><div class="announcement-list">
 {% for material in materials %}<div class="announcement-card"><strong>{{ material.title }}</strong><p class="content-author">{{ material.author_label }}</p><p>نوع: {{ material.get_content_type_display }}</p>
-{% if material.content %}<p>{{ material.content|linebreaksbr }}</p>{% endif %}{% if material.content_type == "file" or material.content_type == "image" or material.content_type == "video" %}<a href="{% url 'download_material' material.id %}">دریافت فایل</a>{% elif material.content_type == "link" %}<a href="{{ material.link }}" target="_blank">مشاهده لینک</a>{% endif %}</div>{% empty %}<p>هنوز مطلبی برای شما ثبت نشده است.</p>{% endfor %}
+{% if material.content %}<p>{{ material.content|linebreaksbr }}</p>{% endif %}{% attachment_links material "file" %}{% if material.content_type == "file" or material.content_type == "image" or material.content_type == "video" %}{% if not material|has_extra_attachments:"file" %}<a href="{% url 'download_material' material.id %}">دریافت فایل</a>{% endif %}{% elif material.content_type == "link" %}<a href="{{ material.link }}" target="_blank">مشاهده لینک</a>{% endif %}</div>{% empty %}<p>هنوز مطلبی برای شما ثبت نشده است.</p>{% endfor %}
 </div></div>
 
 <div class="dashboard-section" id="assignments"><div class="page-header"><div><h2>آخرین تکلیف من</h2></div><a class="btn btn-ghost" href="{% url 'student_assignment_list' %}">مشاهده همه</a></div><div class="announcement-list">

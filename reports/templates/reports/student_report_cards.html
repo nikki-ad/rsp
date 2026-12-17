@@ -7,7 +7,7 @@
 {% regroup report_cards by period as report_groups %}
 {% for group in report_groups %}<div class="announcement-card">
 <h3>{{ group.grouper.title }}</h3>
-{% for report_card in group.list %}{% attachment_links report_card %}<a class="btn btn-primary" href="{% url 'download_report_card' report_card.id %}">دریافت فایل کارنامه</a>{% endfor %}
+{% for report_card in group.list %}{% attachment_links report_card %}{% if not report_card|has_extra_attachments:"file" %}<a class="btn btn-primary" href="{% url 'download_report_card' report_card.id %}">دریافت فایل کارنامه</a>{% endif %}{% endfor %}
 </div>{% empty %}<p>هنوز کارنامه‌ای ثبت نشده است.</p>{% endfor %}
 </div></div>
 {% endblock %}
