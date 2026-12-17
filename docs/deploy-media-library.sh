@@ -97,6 +97,18 @@ for list in existing added; do
    fi
  done < "$backup/$list.txt"
 done
+service_user=$(systemctl show rsp -p User --value)
+if [[ -n $service_user && $service_user != root ]]; then
+  for list in existing added; do
+    while IFS= read -r f; do
+      [[ -z $f ]] && continue
+      runuser -u "$service_user" -- test -r "$app/$f" || {
+        echo "Service user cannot read $f" >&2
+        false
+      }
+    done < "$backup/$list.txt"
+  done
+fi
 django check
 django migrate core 0002_media_library --noinput
 systemctl start rsp
