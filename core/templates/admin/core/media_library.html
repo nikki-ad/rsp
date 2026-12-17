@@ -32,7 +32,7 @@
         <td>
           <a href="{% url 'admin:core_medialibrary_file' row.token %}" >دانلود</a>
           <a href="{% url 'admin:core_medialibrary_file' row.token %}?preview=1" target="_blank" rel="noopener">پیش‌نمایش</a>
-          {% if can_delete and not row.references %}<a href="{% url 'admin:core_medialibrary_delete' row.token %}">حذف</a>{% endif %}
+          {% if can_delete and not row.references %}<a href="{% url 'admin:core_medialibrary_delete_file' row.token %}">حذف</a>{% endif %}
         </td>
       </tr>
     {% empty %}<tr><td colspan="6">فایلی پیدا نشد.</td></tr>{% endfor %}
