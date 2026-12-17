@@ -26,7 +26,7 @@ class MediaLibraryTests(TestCase):
         (self.root / "unused.pdf").write_bytes(b"unused")
         conversation = Conversation.objects.create(participant_1=self.admin,
             participant_2=CustomUser.objects.create_user(username="other"))
-        Message.objects.create(conversation=conversation, sender=self.admin, file="used.pdf")
+        self.message = Message.objects.create(conversation=conversation, sender=self.admin, file="used.pdf")
 
     def tokens(self):
         return {r["name"]: r["token"] for r in inventory(references())}
@@ -39,7 +39,8 @@ class MediaLibraryTests(TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             self.client.post(url, {"confirm": "yes"})
         self.assertFalse((self.root / "used.pdf").exists())
-        self.assertEqual(Message.objects.get(file="").file.name, "")
+        self.message.refresh_from_db()
+        self.assertFalse(self.message.file)
 
     def test_delete_unused_requires_confirmation(self):
         url = reverse("admin:core_medialibrary_delete_file", args=[self.tokens()["unused.pdf"]])
@@ -85,5 +86,7 @@ class MediaLibraryTests(TestCase):
         url = reverse("admin:core_medialibrary_changelist")
         for scope, present, absent in [("used", "used.pdf", "unused.pdf"), ("unused", "unused.pdf", "used.pdf")]:
             response = self.client.get(url, {"scope": scope})
-            self.assertContains(response, present)
-            self.assertNotContains(response, absent)
+            self.assertEqual(response.status_code, 200)
+            names = [row["name"] for row in response.context["page"].object_list]
+            self.assertIn(present, names)
+            self.assertNotIn(absent, names)
