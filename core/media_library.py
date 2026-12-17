@@ -1,4 +1,4 @@
-"""Filesystem inventory for the staff media manager. Never delete referenced files."""
+"""Filesystem inventory for the staff media manager."""
 import os
 import stat
 from datetime import datetime, timezone
@@ -107,3 +107,27 @@ def inventory(refs):
                     "modified": datetime.fromtimestamp(info.st_mtime, timezone.utc), "references": refs.get(path, []),
                     "token": token_for(root, relative, info),
                 }
+
+def detach_references(full):
+    """Clear file fields and remove extra attachment links without deleting parent records."""
+    changed = 0
+    for model in apps.get_models():
+        if model._meta.proxy or model._meta.swapped:
+            continue
+        for field in model._meta.concrete_fields:
+            if not isinstance(field, FileField):
+                continue
+            if not hasattr(field.storage, "path"):
+                raise SuspiciousFileOperation("Cannot inspect storage")
+            qs = model._base_manager.exclude(**{field.name: ""}).exclude(**{field.name + "__isnull": True})
+            for pk, name in qs.select_for_update().values_list("pk", field.name).iterator():
+                if storage_path(field.storage, name) == full:
+                    changed += model._base_manager.filter(pk=pk, **{field.name: name}).update(
+                        **{field.name: None if field.null else ""})
+    for extra in ExtraAttachment.objects.select_for_update().select_related("content_type").iterator():
+        if storage_path(extra.storage(), extra.stored_name) == full:
+            # The normal delete signal also deletes the physical file. Unlink it once,
+            # after commit and after checking remaining references.
+            ExtraAttachment.objects.filter(pk=extra.pk)._raw_delete(ExtraAttachment.objects.db)
+            changed += 1
+    return changed

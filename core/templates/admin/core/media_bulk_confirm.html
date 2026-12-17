@@ -1,0 +1,12 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>این فایل‌ها برای همیشه حذف می‌شوند. اتصال فایل‌های انتخاب‌شده از رکوردهای مربوط پاک می‌شود و ممکن است نمایش محتوای آن‌ها تغییر کند.</p>
+<ul>{% for item in selected %}<li>{{ item.name }} — {{ item.linked }} اتصال</li>{% endfor %}</ul>
+<form method="post">
+  {% csrf_token %}
+  {% for token in tokens %}<input type="hidden" name="tokens" value="{{ token }}">{% endfor %}
+  <label><input type="checkbox" required> حذف فایل‌ها و پاک شدن اتصال‌ها را تأیید می‌کنم</label>
+  <button type="submit" name="confirm" value="yes">حذف دائمی</button>
+  <a href="{{ back }}">انصراف</a>
+</form>
+{% endblock %}

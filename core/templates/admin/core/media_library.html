@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block content %}
 <div id="content-main">
-  <p>تعداد کل {{ count }} فایل، حجم کل {{ total|filesizeformat }}. فایل‌های متصل از این صفحه حذف نمی‌شوند.</p>
+  <p>تعداد کل {{ count }} فایل، حجم کل {{ total|filesizeformat }}. حذف فایل متصل، پیوند آن را از رکوردهای مربوط نیز پاک می‌کند.</p>
   {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
   <form method="get" style="margin-bottom:20px">
     <input name="q" value="{{ query }}" placeholder="جست‌وجوی نام یا مسیر">
@@ -18,12 +18,18 @@
     </select>
     <button type="submit">جست‌وجو</button>
   </form>
+  {% if can_delete %}<form method="post" action="{% url 'admin:core_medialibrary_bulk_delete' %}">
+  {% csrf_token %}
+  <p><label><input type="checkbox" id="select-media"> انتخاب همه فایل‌های این صفحه</label>
+  <button type="submit">حذف دسته‌جمعی انتخاب‌شده‌ها</button></p>
+  {% endif %}
   <div style="overflow:auto">
   <table>
-    <thead><tr><th>مسیر فایل</th><th>محل</th><th>حجم</th><th>آخرین تغییر</th><th>اتصال ثبت‌شده</th><th>عملیات</th></tr></thead>
+    <thead><tr><th>انتخاب</th><th>مسیر فایل</th><th>محل</th><th>حجم</th><th>آخرین تغییر</th><th>اتصال ثبت‌شده</th><th>عملیات</th></tr></thead>
     <tbody>
     {% for row in page %}
       <tr>
+        <td>{% if can_delete %}<input type="checkbox" name="tokens" value="{{ row.token }}" class="media-select" aria-label="انتخاب فایل">{% endif %}</td>
         <td style="overflow-wrap:anywhere">{{ row.name }}</td>
         <td>{% if row.root == "exam" %}آزمون خصوصی{% else %}رسانه{% endif %}</td>
         <td>{{ row.size|filesizeformat }}</td>
@@ -32,13 +38,15 @@
         <td>
           <a href="{% url 'admin:core_medialibrary_file' row.token %}" >دانلود</a>
           <a href="{% url 'admin:core_medialibrary_file' row.token %}?preview=1" target="_blank" rel="noopener">پیش‌نمایش</a>
-          {% if can_delete and not row.references %}<a href="{% url 'admin:core_medialibrary_delete' row.token %}">حذف</a>{% endif %}
+          {% if can_delete %}<a href="{% url 'admin:core_medialibrary_delete' row.token %}">حذف</a>{% endif %}
         </td>
       </tr>
-    {% empty %}<tr><td colspan="6">فایلی پیدا نشد.</td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="7">فایلی پیدا نشد.</td></tr>{% endfor %}
     </tbody>
   </table>
   </div>
+  {% if can_delete %}</form>
+  <script>document.getElementById("select-media").addEventListener("change", function () { document.querySelectorAll(".media-select").forEach(el => el.checked = this.checked); });</script>{% endif %}
   <p>
     {% if page.has_previous %}<a href="?q={{ query|urlencode }}&amp;scope={{ scope|urlencode }}&amp;root={{ root|urlencode }}&amp;page={{ page.previous_page_number }}">قبلی</a>{% endif %}
     صفحه {{ page.number }} از {{ page.paginator.num_pages }}
