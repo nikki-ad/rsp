@@ -75,7 +75,10 @@ def authorize_attachment(request, parent, name):
         else:
             raise PermissionDenied
         if response is not None:
+            status = response.status_code
             response.close()
+            if status != 200:
+                raise PermissionDenied
 
 @login_required
 @never_cache
