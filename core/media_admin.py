@@ -28,8 +28,8 @@ class MediaLibraryAdmin(admin.ModelAdmin):
         return [
             path("file/<str:token>/", self.admin_site.admin_view(require_GET(self.file_view)),
                  name="core_medialibrary_file"),
-            path("delete/<str:token>/", self.admin_site.admin_view(require_http_methods(["GET", "POST"])(self.delete_view)),
-                 name="core_medialibrary_delete"),
+            path("delete/<str:token>/", self.admin_site.admin_view(require_http_methods(["GET", "POST"])(self.delete_media_view)),
+                 name="core_medialibrary_delete_file"),
         ] + super().get_urls()
 
     def context(self, request, **kwargs):
@@ -88,7 +88,7 @@ class MediaLibraryAdmin(admin.ModelAdmin):
         response["Cache-Control"] = "private, no-store"
         return response
 
-    def delete_view(self, request, token):
+    def delete_media_view(self, request, token):
         if not self.has_view_permission(request) or not self.has_delete_permission(request):
             raise PermissionDenied
         back = reverse("admin:core_medialibrary_changelist")
