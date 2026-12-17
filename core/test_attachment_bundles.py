@@ -45,3 +45,9 @@ class AttachmentBundleTests(TestCase):
     def test_other_user_cannot_download(self):
         self.client.force_login(self.other)
         self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_attachment_templates_compile(self):
+        from django.template.loader import get_template
+        for name in ["accounts/student_dashboard.html","assignments/attachments.html","assignments/evaluate_submission.html","cafeteria/pending_receipts.html","assignments/submissions.html","dashboard/classroom_content.html","dashboard/report_card_students.html","language_unit/assignment_attachments.html","language_unit/student_dashboard.html","materials/student_material_list.html","language_unit/submissions.html","language_unit/material_attachment.html","materials/attachments.html","messaging/chat.html","reports/student_report_cards.html","online_exams/take.html","reports/operator_report_cards.html","online_exams/detail.html","components/teacher_feedback.html"]:
+            with self.subTest(template=name):
+                get_template(name)
