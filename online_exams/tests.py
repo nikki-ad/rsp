@@ -305,6 +305,9 @@ class ExamTests(TestCase):
         for role in ("finance", "super_admin", "school_manager"):
             user = User.objects.create_user(username="role-" + role, role=role)
             self.login(user); self.assertEqual(self.client.get(reverse("exam_create")).status_code, 200)
+        operator = User.objects.create_user(username="role-operator", role="operator")
+        self.login(operator)
+        self.assertEqual(self.client.get(reverse("exam_create")).status_code, 403)
         superuser = User.objects.create_user(username="root", is_superuser=True, role="student")
         for user in (self.admin, superuser):
             self.login(user)

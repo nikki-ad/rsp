@@ -13,8 +13,9 @@ host=rsp.roshangaran-elementary.com
 [[ $EUID -eq 0 && $new =~ ^[0-9a-f]{40}$ && $new != "$base" ]]
 test "$(cat "$app/.deployment-revision")" = "$base"
 test -x "$py"
-systemctl is-active --quiet rsp nginx postgresql
+for service in rsp nginx postgresql; do systemctl is-active --quiet "$service"; done
 nginx -t
+echo '===== CHECKING LIVE FILES ====='
 stage=$(mktemp -d /tmp/rsp-mixed-upload-test-XXXXXXXX)
 trap 'rm -rf -- "$stage"' EXIT
 backup=$(mktemp -d /srv/rsp-backups/mixed-uploads-XXXXXXXX)
@@ -49,6 +50,17 @@ for p in sorted(a | b):
             errors.append(f"Language-teacher fix would not be preserved: {p}")
             continue
         print("Verified live language-teacher fix; preserving it exactly.")
+    elif p.as_posix() == "online_exams/tests.py":
+        # The live file is the verified earlier exam test suite. Its fixed
+        # November dates and expectation of operator creation access are stale.
+        # Replace ONLY that exact source with the reviewed test-only revision:
+        # relative dates, a 403 assertion for operator, and multi-PDF coverage.
+        if (live_bytes is None or
+            hashlib.sha256(live_bytes).hexdigest() != "e62269ecce73c433ffa47adde250c5267d2381213c6b30363e1324e0b6295a68" or
+            hashlib.sha256(content(new/p)).hexdigest() != "d4d2b87832402f4ddb395a455f1f4993493dbca53639fb283cc3223a01ea63b5"):
+            errors.append(f"Unexpected exam test version: {p}")
+            continue
+        print("Verified older exam test file; updating tests only.")
     elif live_bytes != content(old/p) or (p not in a and (live/p).exists()):
         errors.append(f"Live file differs from base: {p}")
         continue
@@ -80,6 +92,7 @@ MEDIA_ROOT = os.environ["RSP_TEST_MEDIA"]
 EXAM_PRIVATE_ROOT = os.environ["RSP_TEST_EXAMS"]
 PY
 mkdir "$stage/media" "$stage/exams"
+echo "===== RUNNING ISOLATED TESTS ====="
 (
  cd "$src"
  export PYTHONPATH="$stage:$src" DJANGO_SETTINGS_MODULE=rsp_mixed_upload_test_settings
@@ -93,12 +106,14 @@ django() (
  source /etc/rsp/rsp.env
  set +a
  cd "$app"
+ export DJANGO_SETTINGS_MODULE=rsp.settings_prod
  "$py" manage.py "$@"
 )
 # Verify the pre-existing migrations before changing anything.
 django showmigrations notifications
 django showmigrations notifications | grep -Fq '[X] 0006_announcement_notified_users'
 # One manual DB backup as in previous RSP releases. No media duplication.
+echo "===== BACKING UP DATABASE ====="
 export RSP_DUMP="$backup/database.dump"
 django shell -c 'import os, subprocess; from django.db import connection; d=connection.settings_dict; assert "postgresql" in d["ENGINE"]; env=os.environ.copy(); env.update({k:str(v) for k,v in {"PGDATABASE":d["NAME"],"PGUSER":d["USER"],"PGPASSWORD":d["PASSWORD"],"PGHOST":d["HOST"],"PGPORT":d["PORT"]}.items() if v}); subprocess.run(["pg_dump","-Fc","-f",os.environ["RSP_DUMP"]],env=env,check=True)'
 (cd "$backup" && sha256sum database.dump > database.sha256 && sha256sum -c database.sha256)
@@ -144,6 +159,7 @@ rollback() {
  exit "$rc"
 }
 trap rollback ERR
+echo "===== INSTALLING VERIFIED FILES ====="
 systemctl stop rsp
 for list in existing added; do
  while IFS= read -r p; do
@@ -178,7 +194,7 @@ for p in multiple-uploads.js content-forms.js teacher-feedback.js; do
  fi
 done
 systemctl start rsp
-systemctl is-active --quiet rsp nginx postgresql
+for service in rsp nginx postgresql; do systemctl is-active --quiet "$service"; done
 curl -fsS --retry 5 --retry-delay 2 --resolve "$host:443:127.0.0.1" "https://$host/accounts/login/" -o /dev/null
 # Check the actual Nginx-served source, not merely files on disk.
 for p in multiple-uploads.js content-forms.js teacher-feedback.js; do
