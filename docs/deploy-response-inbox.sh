@@ -18,6 +18,10 @@ test -x "$py"
 for service in rsp nginx postgresql; do systemctl is-active --quiet "$service"; done
 nginx -t
 echo "===== CHECKING LIVE FILES (before download) ====="
+# The two messaging files on production predate the teacher contact chooser.
+# Their complete diffs and exact SHA-256 digests were verified on 2026-12-18.
+# The reviewed replacement restores the scoped chooser, preserves operator
+# restrictions and supports the new inbox. No other checksum is relaxed.
 sha256sum -c --quiet <<'LIVE_HASHES'
 06c1681352a5965b15da7a592559c3c648562e95c8c54974d9317a1a4a4630ed  accounts/views.py
 2158cabe3375fef630c5661be44586dc53bcccfc5fbca4e0fe2f95e9d551cac7  assignments/forms.py
@@ -33,9 +37,9 @@ be6796059595253af310b24450f380e9602cd41c260897ac8d481020d1bd250d  language_unit/
 714d612bbb215fd1dffaed52a145de67a72f60741345ed0f8cacf58a09b6f038  language_unit/views.py
 8c81653cb43be01e7be526354e7966304ac274a4f879b3db1d8c6a358dd84833  messaging/forms.py
 da62027f93e6f13c345d94ceb4214160c7a9b66783cbb3d4ef0d6c15ff92a099  messaging/templates/messaging/chat.html
-96e10cfe2cb843d54badbaf2a7817daa0c1fac636611a7aecccd8500c72c91fe  messaging/templates/messaging/conversation_list.html
+8039c40df7ec4602d9f2723d7108664efbf9a319b9a66d395e75a67719e82e3a  messaging/templates/messaging/conversation_list.html
 e566703f66b3379027de8445364be8be830ace7edad8d180075611b1b553f09c  messaging/templates/messaging/user_list.html
-d1225aeec0972d4ea299ee0d8c7942ca365a6f9802c5772b4bb48ae01852bd42  messaging/views.py
+d573dec24909ce5daa307f43a7879c325c40e99b52d3ecccab3e984699ee3f2d  messaging/views.py
 LIVE_HASHES
 mapfile -t existing <<'EXISTING'
 accounts/views.py
