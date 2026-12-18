@@ -28,9 +28,20 @@ class ExtraAttachment(models.Model):
         return model._meta.get_field(self.field_name).storage
 
 
+# Keep the existing upload widgets, accepted media and workflows for these
+# three models. The new repeat-selection UI is intentionally not enabled.
+LEGACY_UPLOAD_MODELS = frozenset({
+    "accounts.customuser",
+    "cafeteria.cafeteriareservation",
+    "reports.studentreportcard",
+})
+
+
 class MultipleFileInput(forms.ClearableFileInput):
     allow_multiple_selected = True
 
+
+class EnhancedMultipleFileInput(MultipleFileInput):
     class Media:
         js = ("js/multiple-uploads.js",)
 
@@ -41,16 +52,20 @@ class MultipleUploadsMixin:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._extra_uploads = {}
+        enhanced = self.instance._meta.label_lower not in LEGACY_UPLOAD_MODELS
         for name, field in self.fields.items():
             if not isinstance(field, forms.FileField):
                 continue
             attrs = field.widget.attrs.copy()
-            attrs.update({"multiple": True, "data-multiple-uploads": "1"})
-            field.widget = MultipleFileInput(attrs=attrs)
+            if enhanced:
+                attrs.update({"multiple": True, "data-multiple-uploads": "1"})
+                field.widget = EnhancedMultipleFileInput(attrs=attrs)
+                hint = "چند فایل را با هم انتخاب کنید یا با افزودن فایل دیگر، انتخاب‌ها را تکمیل کنید."
+                field.help_text = f"{field.help_text} {hint}".strip()
+            else:
+                field.widget = MultipleFileInput(attrs=attrs)
             field.widget.is_required = field.required
             original_clean = field.clean
-            hint = "چند فایل را با هم انتخاب کنید یا با افزودن فایل دیگر، انتخاب‌ها را تکمیل کنید."
-            field.help_text = f"{field.help_text} {hint}".strip()
 
             def clean_files(value, initial=None, *, name=name, clean=original_clean):
                 if not isinstance(value, (list, tuple)):

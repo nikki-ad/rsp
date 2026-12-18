@@ -32,7 +32,7 @@ def authorize_attachment(request, parent, name):
     if is_operator(user) and label not in {
         "assignments.assignment", "materials.educationalmaterial",
         "language_unit.languagematerial", "language_unit.languageassignment",
-        "reports.studentreportcard", "notifications.announcement", "accounts.customuser",
+        "notifications.announcement",
     }:
         raise PermissionDenied
     admin_access = not is_operator(user) and user.is_staff and user.has_perm(f"{model._meta.app_label}.view_{model._meta.model_name}")
@@ -161,9 +161,6 @@ def download_document_primary(request, kind, object_id):
     if kind == "announcement":
         from notifications.models import Announcement
         model, field_name = Announcement, "image"
-    elif kind == "receipt":
-        from cafeteria.models import CafeteriaReservation
-        model, field_name = CafeteriaReservation, "receipt_image"
     else:
         raise Http404
     from core.uploads import attachment_response

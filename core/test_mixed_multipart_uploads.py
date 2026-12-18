@@ -11,7 +11,11 @@ from pypdf import PdfWriter
 
 from assignments.models import Assignment, AssignmentSubmission
 from cafeteria.models import CafeteriaReservation
-from core.attachments import ExtraAttachment
+from cafeteria.forms import CafeteriaReceiptUploadForm
+from accounts.forms import ProfileForm
+from dashboard.forms import ReportCardForm
+from django import forms
+from core.attachments import ExtraAttachment, MultipleFileInput
 from core.test_multiple_uploads import image
 from core import test_uploads_and_dates as fixtures
 from language_unit.models import LanguageAssignment, LanguageAssignmentSubmission, LanguageMaterial
@@ -124,33 +128,71 @@ class MixedMultipartTests(TestCase):
             {"feedback_type": "file", "teacher_feedback": "reply"}, field="feedback_file")
         self.assert_files(langs.__class__.objects.get(pk=langs.pk), "feedback_file", expected)
 
-    def test_report_cards_announcements_and_receipts(self):
+    def test_notice_accepts_pdf_and_images(self):
         manager = get_user_model().objects.create_user(username="docs_manager", role="school_manager")
         self.client.force_login(manager)
-        period = ReportCardPeriod.objects.create(title="Term", academic_year=self.year)
-        expected = self.post_files("report_card_create", [], {
-            "period": str(period.pk), "student": str(self.student.pk), "is_active": "on"},
-            files=mixed())
-        self.assert_files(StudentReportCard.objects.get(period=period), "file", expected)
         expected = self.post_files("announcement_create", [], {
             "title": "Notice", "message": "Read", "audience": "all",
             "publish_at": "1405/07/11 08:00", "is_active": "on"}, field="image")
         notice = Announcement.objects.get(title="Notice")
         self.assert_files(notice, "image", expected)
-        self.client.force_login(self.suser)
-        reservation = CafeteriaReservation.objects.create(student=self.student, final_amount=100)
-        expected = self.post_files("cafeteria_upload_receipt", [reservation.pk], {}, field="receipt_image")
-        reservation.refresh_from_db()
-        self.assert_files(reservation, "receipt_image", expected)
-        self.assertEqual(reservation.payment_status, "receipt_pending")
-        link = reverse("download_document_primary", args=["receipt", reservation.pk])
-        response = self.client.get(link)
+        response = self.client.get(reverse("download_document_primary", args=["announcement", notice.pk]))
         self.assertEqual(b"".join(response.streaming_content), expected[0])
         response.close()
-        self.client.force_login(self.outsider)
-        self.assertEqual(self.client.get(link).status_code, 403)
 
-    def test_extra_report_extension_and_invalid_receipt_pdf_rejected(self):
+    def test_excluded_uploads_keep_existing_widgets_and_media_types(self):
+        # The previous release already had native multiple widgets. Do not
+        # introduce the new repeated picker or expand accepted types here.
+        for form, field in (
+            (ProfileForm(instance=self.suser), "avatar"),
+            (CafeteriaReceiptUploadForm(), "receipt_image"),
+            (ReportCardForm(), "file"),
+        ):
+            with self.subTest(form=type(form).__name__):
+                self.assertIs(type(form.fields[field].widget), MultipleFileInput)
+                self.assertNotIn("data-multiple-uploads", str(form[field]))
+                self.assertNotIn("افزودن فایل دیگر", form.fields[field].help_text)
+                self.assertNotIn("multiple-uploads.js", str(form.media))
+        self.assertIsInstance(CafeteriaReceiptUploadForm().fields["receipt_image"], forms.ImageField)
+        self.assertIsInstance(ProfileForm().fields["avatar"], forms.ImageField)
+        self.assertEqual(ReportCardForm().fields["file"].widget.attrs["accept"], ".pdf,.jpg,.jpeg,.png,.webp")
+        self.assertEqual(ProfileForm().fields["avatar"].widget.attrs["accept"], "image/jpeg,image/png,image/webp")
+
+    def test_excluded_uploads_preserve_normal_pdf_report_and_image_receipt(self):
+        manager = get_user_model().objects.create_user(username="legacy_manager", role="school_manager")
+        self.client.force_login(manager)
+        period = ReportCardPeriod.objects.create(title="Term", academic_year=self.year)
+        url = reverse("report_card_create")
+        page = self.client.get(url)
+        self.assertNotIn("data-multiple-uploads", str(page.context["form"]["file"]))
+        response = self.client.post(url, {
+            "period": str(period.pk), "student": str(self.student.pk), "is_active": "on",
+            "file": pdf("report.pdf"),
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(StudentReportCard.objects.get(period=period).file.name.endswith(".pdf"))
+        self.client.force_login(self.suser)
+        reservation = CafeteriaReservation.objects.create(student=self.student, final_amount=100)
+        url = reverse("cafeteria_upload_receipt", args=[reservation.pk])
+        page = self.client.get(url)
+        self.assertNotIn("data-multiple-uploads", str(page.context["form"]["receipt_image"]))
+        response = self.client.post(url, {"receipt_image": pdf("not-an-image.pdf")})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("receipt_image", response.context["form"].errors)
+        reservation.refresh_from_db()
+        self.assertFalse(reservation.receipt_image)
+        self.assertEqual(reservation.payment_status, "pending")
+        response = self.client.post(url, {"receipt_image": image("receipt.png")})
+        self.assertEqual(response.status_code, 302)
+        reservation.refresh_from_db()
+        self.assertTrue(reservation.receipt_image.name.endswith(".png"))
+        self.assertEqual(reservation.payment_status, "receipt_pending")
+        profile = ProfileForm({"first_name": self.suser.first_name, "last_name": self.suser.last_name, "email": self.suser.email},
+                              {"avatar": pdf("not-an-avatar.pdf")}, instance=self.suser)
+        self.assertFalse(profile.is_valid())
+        self.assertIn("avatar", profile.errors)
+
+    def test_invalid_extra_report_extension_and_notice_pdf_rejected(self):
         manager = get_user_model().objects.create_user(username="invalid_manager", role="school_manager")
         self.client.force_login(manager)
         period = ReportCardPeriod.objects.create(title="Term", academic_year=self.year)
@@ -160,15 +202,13 @@ class MixedMultipartTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("file", response.context["form"].errors)
         self.assertFalse(StudentReportCard.objects.exists())
-        self.client.force_login(self.suser)
-        reservation = CafeteriaReservation.objects.create(student=self.student)
-        response = self.client.post(reverse("cafeteria_upload_receipt", args=[reservation.pk]), {
-            "receipt_image": [pdf("good.pdf"), SimpleUploadedFile("bad.pdf", b"not PDF")]})
+        response = self.client.post(reverse("announcement_create"), {
+            "title": "Notice", "message": "Read", "audience": "all",
+            "publish_at": "1405/07/11 08:00", "is_active": "on",
+            "image": [pdf("good.pdf"), SimpleUploadedFile("bad.pdf", b"not PDF")]})
         self.assertEqual(response.status_code, 200)
-        self.assertIn("receipt_image", response.context["form"].errors)
-        reservation.refresh_from_db()
-        self.assertFalse(reservation.receipt_image)
-        self.assertEqual(reservation.payment_status, "pending")
+        self.assertIn("image", response.context["form"].errors)
+        self.assertFalse(Announcement.objects.exists())
 
     def test_operator_downloads_respect_supervised_class(self):
         operator = get_user_model().objects.create_user(username="upload_operator", role="operator")

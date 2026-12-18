@@ -5,7 +5,7 @@ import json
 from pathlib import PurePosixPath
 from django.utils.html import format_html, format_html_join
 
-from core.attachments import ExtraAttachment
+from core.attachments import ExtraAttachment, LEGACY_UPLOAD_MODELS
 
 register = template.Library()
 
@@ -50,18 +50,24 @@ def attachment_links(parent, field_name=""):
     links = []
     for name, items in groups.items():
         anchor = items[0]
-        label = labels.get(name, "دریافت همه پیوست‌ها")
+        title = labels.get(name, "دریافت همه پیوست‌ها")
         downloads = []
         primary = getattr(parent, name, None)
         if primary:
             downloads.append((reverse("download_bundle_primary", args=[anchor.pk]), PurePosixPath(primary.name).name))
         downloads.extend((reverse("download_extra_attachment", args=[item.pk]), PurePosixPath(item.stored_name).name) for item in items)
         urls = [url for url, _ in downloads]
-        individual = format_html_join(" ", '<li><a href="{}">{}</a></li>', downloads)
-        links.append(format_html(
+        buttons = format_html(
             '<a class="btn btn-ghost" href="{}">{} (ZIP)</a> '
-            '<button type="button" class="btn btn-ghost" data-attachment-downloads="{}">دانلود جداگانه فایل‌ها</button>'
-            '<details><summary>فهرست فایل‌ها ({})</summary><ul>{}</ul></details>',
-            reverse("download_attachment_bundle", args=[anchor.pk]), label, json.dumps(urls), len(downloads), individual,
-        ))
+            '<button type="button" class="btn btn-ghost" data-attachment-downloads="{}">دانلود جداگانه فایل‌ها</button>',
+            reverse("download_attachment_bundle", args=[anchor.pk]), title, json.dumps(urls),
+        )
+        if label in LEGACY_UPLOAD_MODELS:
+            links.append(buttons)
+        else:
+            individual = format_html_join(" ", '<li><a href="{}">{}</a></li>', downloads)
+            links.append(format_html(
+                '{}<details><summary>فهرست فایل‌ها ({})</summary><ul>{}</ul></details>',
+                buttons, len(downloads), individual,
+            ))
     return format_html_join(" ", "{}", ((link,) for link in links))

@@ -75,9 +75,8 @@ django() (
  "$py" manage.py "$@"
 )
 # Verify the pre-existing migrations before changing anything.
-django showmigrations notifications cafeteria
+django showmigrations notifications
 django showmigrations notifications | grep -Fq '[X] 0006_announcement_notified_users'
-django showmigrations cafeteria | grep -Fq '[X] 0004_cafeteriapaymentcard'
 # One manual DB backup as in previous RSP releases. No media duplication.
 export RSP_DUMP="$backup/database.dump"
 django shell -c 'import os, subprocess; from django.db import connection; d=connection.settings_dict; assert "postgresql" in d["ENGINE"]; env=os.environ.copy(); env.update({k:str(v) for k,v in {"PGDATABASE":d["NAME"],"PGUSER":d["USER"],"PGPASSWORD":d["PASSWORD"],"PGHOST":d["HOST"],"PGPORT":d["PORT"]}.items() if v}); subprocess.run(["pg_dump","-Fc","-f",os.environ["RSP_DUMP"]],env=env,check=True)'
@@ -98,13 +97,10 @@ rollback() {
  set +e
  echo "Deployment failed. Restoring from $backup" >&2
  systemctl stop rsp
- # Both new migrations are state-only; reverse their migration records before
- # restoring files. Never restore the whole production database automatically.
+ # The announcement migration is state-only; reverse its migration record
+ # before restoring files. Never restore the whole production database automatically.
  if [[ -f "$app/notifications/migrations/0007_announcement_pdf_or_image.py" ]]; then
    django migrate notifications 0006_announcement_notified_users --noinput
- fi
- if [[ -f "$app/cafeteria/migrations/0005_receipt_pdf_or_image.py" ]]; then
-   django migrate cafeteria 0004_cafeteriapaymentcard --noinput
  fi
  while IFS= read -r p; do
    [[ -n $p ]] && cp -a "$backup/files/$p" "$app/$p"
@@ -149,9 +145,8 @@ if [[ -n $service_user && $service_user != root ]]; then
  done
 fi
 django check
-# Both migrations alter Django state only, not the database columns.
+# The announcement migration alters Django state only, not the database column.
 django migrate notifications 0007_announcement_pdf_or_image --noinput
-django migrate cafeteria 0005_receipt_pdf_or_image --noinput
 # Only the changed static assets: do not touch unrelated static files.
 for p in multiple-uploads.js content-forms.js teacher-feedback.js; do
  (umask 022; mkdir -p "$static_root/js")
