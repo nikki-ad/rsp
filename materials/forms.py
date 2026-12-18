@@ -32,6 +32,10 @@ class EducationalMaterialCreateForm(MultipleUploadsMixin, AttachmentFormMixin, f
 
     def __init__(self, *args, teacher=None, hide_classrooms=False, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["content_type"].choices = [
+            (value, "فایل / PDF / عکس (امکان ترکیب)" if value == "file" else label)
+            for value, label in self.fields["content_type"].choices
+        ]
         self.teacher = teacher
         self.hide_classrooms = hide_classrooms
 
@@ -103,7 +107,7 @@ class EducationalMaterialCreateForm(MultipleUploadsMixin, AttachmentFormMixin, f
             "title": "عنوان",
             "content_type": "نوع محتوا",
             "content": "متن مطلب / توضیحات",
-            "file": "فایل",
+            "file": "پیوست‌ها (PDF، عکس و سایر فایل‌ها)",
             "link": "لینک",
             "classrooms": "کلاس‌ها",
         }

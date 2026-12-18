@@ -3,6 +3,7 @@ from django.db import models
 from django.core.validators import FileExtensionValidator
 from . import constants
 from core.models import BaseModel
+from core.uploads import validate_pdf_or_image
 
 
 class Notification(BaseModel):
@@ -97,12 +98,12 @@ class Announcement(BaseModel):
         verbose_name="متن اطلاعیه",
     )
 
-    image = models.ImageField(
+    image = models.FileField(
         upload_to="announcements/%Y/%m/",
         blank=True,
-        validators=[FileExtensionValidator(["jpg", "jpeg", "png", "webp", "gif"])],
-        verbose_name="تصویر اطلاعیه (اختیاری)",
-        help_text="تصویر JPG، PNG، WebP یا GIF؛ برای اطلاعیه متنی، این بخش را خالی بگذارید.",
+        validators=[FileExtensionValidator(["jpg", "jpeg", "png", "webp", "gif", "pdf"]), validate_pdf_or_image],
+        verbose_name="پیوست اطلاعیه (اختیاری)",
+        help_text="PDF یا تصویر JPG، PNG، WebP و GIF؛ برای اطلاعیه متنی، این بخش را خالی بگذارید.",
     )
 
     audience = models.CharField(

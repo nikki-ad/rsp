@@ -244,6 +244,36 @@ class ExamTests(TestCase):
         with patch("online_exams.views.timezone.now", return_value=self.exam.closes_at):
             self.assertEqual(self.client.get(url).status_code, 403)
 
+    def test_multiple_question_pdfs_in_one_real_post(self):
+        from core.attachments import ExtraAttachment
+        writer = PdfWriter(); writer.add_blank_page(width=200, height=200)
+        buffer = BytesIO(); writer.write(buffer)
+        content = buffer.getvalue()
+        self.login(self.teacher)
+        data = self.exam_data()
+        data["mode"] = "pdf"
+        data["question_pdf"] = [
+            SimpleUploadedFile("first.pdf", content, "application/pdf"),
+            SimpleUploadedFile("second.pdf", content, "application/pdf"),
+            SimpleUploadedFile("third.pdf", content, "application/pdf"),
+        ]
+        response = self.client.post(reverse("exam_create"), data)
+        self.assertEqual(response.status_code, 302)
+        exam = Exam.objects.exclude(pk=self.exam.pk).get()
+        extras = ExtraAttachment.objects.filter(object_id=exam.pk, field_name="question_pdf")
+        self.assertEqual(extras.count(), 2)
+        for attachment in extras:
+            with attachment.storage().open(attachment.stored_name, "rb") as stream:
+                self.assertEqual(stream.read(), content)
+        data["question_pdf"] = [
+            SimpleUploadedFile("valid.pdf", content, "application/pdf"),
+            SimpleUploadedFile("invalid.pdf", b"not PDF", "application/pdf"),
+        ]
+        response = self.client.post(reverse("exam_create"), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("question_pdf", response.context["form"].errors)
+        self.assertEqual(Exam.objects.count(), 2)
+
     def test_full_creation_and_typed_editor_routes(self):
         self.login(self.teacher)
         response = self.client.post(reverse("exam_create"), self.exam_data())

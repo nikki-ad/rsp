@@ -1,6 +1,7 @@
 from django.db import models
 
 from core.models import BaseModel
+from core.uploads import validate_pdf_or_image
 
 
 class CafeteriaWeek(BaseModel):
@@ -204,11 +205,12 @@ class CafeteriaReservation(BaseModel):
         verbose_name="وضعیت پرداخت",
     )
 
-    receipt_image = models.ImageField(
+    receipt_image = models.FileField(
         upload_to="cafeteria_receipts/",
         blank=True,
         null=True,
-        verbose_name="تصویر فیش واریزی",
+        validators=[validate_pdf_or_image],
+        verbose_name="فایل فیش واریزی (PDF یا عکس)",
     )
 
     zarinpal_authority = models.CharField(

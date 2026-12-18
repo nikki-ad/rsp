@@ -30,7 +30,7 @@ class AttachmentBundleTests(TestCase):
         message.sender, message.conversation = self.sender, self.conversation
         message.save()
         form.save_attachments(message)
-        self.url = reverse("download_attachment_bundle", args=[ExtraAttachment.objects.first().pk])
+        self.url = reverse("download_attachment_bundle", args=[ExtraAttachment.objects.order_by("position", "pk").first().pk])
 
     def test_bundle_contains_primary_and_extras(self):
         self.client.force_login(self.recipient)
@@ -53,7 +53,7 @@ class AttachmentBundleTests(TestCase):
                 get_template(name)
 
     def test_primary_download_and_access(self):
-        item = ExtraAttachment.objects.first()
+        item = ExtraAttachment.objects.order_by("position", "pk").first()
         url = reverse("download_bundle_primary", args=[item.pk])
         self.client.force_login(self.recipient)
         response = self.client.get(url)
@@ -65,7 +65,7 @@ class AttachmentBundleTests(TestCase):
 
     def test_individual_download_buttons_render(self):
         from core.templatetags.rsp_attachments import attachment_links
-        item = ExtraAttachment.objects.first()
+        item = ExtraAttachment.objects.order_by("position", "pk").first()
         html = str(attachment_links(item.content_type.get_object_for_this_type(pk=item.object_id), "file"))
         self.assertIn("data-attachment-downloads", html)
         self.assertIn(reverse("download_bundle_primary", args=[item.pk]), html)

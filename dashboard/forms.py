@@ -335,7 +335,7 @@ class AnnouncementForm(MultipleUploadsMixin, forms.ModelForm):
         model = Announcement
         fields = ("title", "message", "image", "audience", "classrooms", "teachers", "publish_at", "is_active")
         widgets = {
-            "image": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp,image/gif"}),
+            "image": forms.ClearableFileInput(attrs={"accept": ".pdf,application/pdf,image/jpeg,image/png,image/webp,image/gif"}),
             "message": forms.Textarea(attrs={"rows": 5}),
             "classrooms": forms.CheckboxSelectMultiple,
             "teachers": forms.CheckboxSelectMultiple,

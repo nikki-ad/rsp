@@ -29,7 +29,13 @@ def authorize_attachment(request, parent, name):
     label = model._meta.label_lower
     user = request.user
     # Admin-site access uses the same model permission as the admin page.
-    admin_access = user.is_staff and user.has_perm(f"{model._meta.app_label}.view_{model._meta.model_name}")
+    if is_operator(user) and label not in {
+        "assignments.assignment", "materials.educationalmaterial",
+        "language_unit.languagematerial", "language_unit.languageassignment",
+        "reports.studentreportcard", "notifications.announcement", "accounts.customuser",
+    }:
+        raise PermissionDenied
+    admin_access = not is_operator(user) and user.is_staff and user.has_perm(f"{model._meta.app_label}.view_{model._meta.model_name}")
     if not admin_access:
         if label == "assignments.assignment" and name in {"file", "image", "video"}:
             from assignments.views import download_assignment_file
@@ -146,3 +152,21 @@ def download_bundle_primary(request, attachment_id):
     except FileNotFoundError as error:
         raise Http404 from error
     return FileResponse(stream, as_attachment=True, filename=Path(primary.name).name)
+
+
+@login_required
+@never_cache
+def download_document_primary(request, kind, object_id):
+    """Primary PDF/image links use the same permission checks as extras."""
+    if kind == "announcement":
+        from notifications.models import Announcement
+        model, field_name = Announcement, "image"
+    elif kind == "receipt":
+        from cafeteria.models import CafeteriaReservation
+        model, field_name = CafeteriaReservation, "receipt_image"
+    else:
+        raise Http404
+    from core.uploads import attachment_response
+    parent = get_object_or_404(model, pk=object_id)
+    authorize_attachment(request, parent, field_name)
+    return attachment_response(getattr(parent, field_name))

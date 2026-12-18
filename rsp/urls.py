@@ -22,9 +22,10 @@ from django.conf.urls.static import static
 from .protected_media import MEDIA_DIRECTORIES, protected_media
 
 
-from core.attachment_views import download_extra, download_bundle, download_bundle_primary
+from core.attachment_views import download_extra, download_bundle, download_bundle_primary, download_document_primary
 
 urlpatterns = [
+    path("attachments/documents/<str:kind>/<uuid:object_id>/", download_document_primary, name="download_document_primary"),
     path("attachments/<uuid:attachment_id>/primary/", download_bundle_primary, name="download_bundle_primary"),
     path("attachments/<uuid:attachment_id>/all/", download_bundle, name="download_attachment_bundle"),
     path("attachments/<uuid:attachment_id>/", download_extra, name="download_extra_attachment"),

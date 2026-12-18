@@ -32,7 +32,7 @@
 
                 <div class="card-actions">
                     {% if reservation.receipt_image %}{% attachment_links reservation %}
-                        {% if not reservation|has_extra_attachments:"receipt_image" %}<a class="btn btn-ghost" href="{{ reservation.receipt_image.url }}" target="_blank" rel="noopener">مشاهده فیش</a>{% endif %}
+                        {% if not reservation|has_extra_attachments:"receipt_image" %}<a class="btn btn-ghost" href="{% url 'download_document_primary' 'receipt' reservation.id %}" target="_blank" rel="noopener">مشاهده فیش</a>{% endif %}
                     {% endif %}
 
                     {% if reservation.payment_status == "receipt_pending" %}

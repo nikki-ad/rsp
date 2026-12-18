@@ -2,6 +2,7 @@ from pathlib import Path
 
 from django import forms
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import UploadedFile
 from django.http import FileResponse, Http404
 
 
@@ -14,6 +15,27 @@ def validate_video(upload):
         raise ValidationError("حجم فیلم نباید بیشتر از ۲۰ مگابایت باشد.")
     if Path(upload.name).suffix.lower() not in VIDEO_EXTENSIONS:
         raise ValidationError("فرمت فیلم مجاز نیست؛ MP4، WebM، MOV، M4V، AVI، MKV یا 3GP انتخاب کنید.")
+
+
+def validate_pdf_or_image(value):
+    """Validate newly uploaded documents; don't reopen legacy stored files."""
+    if not value:
+        return
+    upload = value if isinstance(value, UploadedFile) else (
+        value.file if getattr(value, "_committed", True) is False else None
+    )
+    if not isinstance(upload, UploadedFile):
+        return
+    if Path(upload.name).suffix.lower() == ".pdf":
+        try:
+            upload.seek(0)
+            if upload.read(5) != b"%PDF-":
+                raise ValidationError("محتوای فایل PDF معتبر نیست.")
+        finally:
+            upload.seek(0)
+    else:
+        forms.ImageField().clean(upload)
+        upload.seek(0)
 
 
 class AttachmentFormMixin:

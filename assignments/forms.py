@@ -19,7 +19,7 @@ class AssignmentCreateForm(MultipleUploadsMixin, AssignmentContentFormMixin, for
         labels = {
             "title": "عنوان تکلیف",
             "description": "توضیحات",
-            "file": "فایل تکلیف",
+            "file": "پیوست‌های تکلیف (PDF، عکس و سایر فایل‌ها)",
         }
 
 class AssignmentSubmissionForm(MultipleUploadsMixin, forms.ModelForm):
@@ -34,7 +34,7 @@ class AssignmentSubmissionForm(MultipleUploadsMixin, forms.ModelForm):
 
         labels = {
             "answer_text": "متن پاسخ",
-            "file": "فایل پاسخ",
+            "file": "پیوست‌های پاسخ (PDF، عکس و سایر فایل‌ها)",
         }
 
 

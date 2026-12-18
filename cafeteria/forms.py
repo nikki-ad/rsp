@@ -38,5 +38,6 @@ class CafeteriaReceiptUploadForm(MultipleUploadsMixin, forms.ModelForm):
         ]
 
         labels = {
-            "receipt_image": "تصویر فیش واریزی",
+            "receipt_image": "فایل فیش واریزی (PDF یا عکس)",
         }
+        widgets = {"receipt_image": forms.ClearableFileInput(attrs={"accept": ".pdf,application/pdf,image/*"})}

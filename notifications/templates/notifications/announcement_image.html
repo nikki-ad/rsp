@@ -1,6 +1,10 @@
 {% load rsp_attachments %}
 {% if announcement.image %}{% attachment_links announcement %}
-<a href="{{ announcement.image.url }}" target="_blank" rel="noopener">
-    <img src="{{ announcement.image.url }}" alt="تصویر اطلاعیه: {{ announcement.title }}" loading="lazy" style="display:block;max-width:100%;height:auto;max-height:600px;object-fit:contain;border-radius:12px;margin:12px auto;">
-</a>
+{% if announcement.image.name|lower|slice:"-4:" == ".pdf" %}
+    {% if not announcement|has_extra_attachments:"image" %}<a class="btn btn-ghost" href="{% url 'download_document_primary' 'announcement' announcement.id %}">دریافت PDF اطلاعیه</a>{% endif %}
+{% else %}
+    <a href="{{ announcement.image.url }}" target="_blank" rel="noopener">
+        <img src="{{ announcement.image.url }}" alt="تصویر اطلاعیه: {{ announcement.title }}" loading="lazy" style="display:block;max-width:100%;height:auto;max-height:600px;object-fit:contain;border-radius:12px;margin:12px auto;">
+    </a>
+{% endif %}
 {% endif %}

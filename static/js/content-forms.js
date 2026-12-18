@@ -14,20 +14,31 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const kind = document.getElementById('id_content_type');
     const upload = document.getElementById('id_file');
+    const videoExtensions = /\.(mp4|webm|mov|m4v|avi|mkv|3gp)$/i;
+    const validate = input => {
+        if (input.name === 'feedback_file') return; // handled by teacher-feedback.js
+        const videoMode = kind && upload && input.form === upload.form && input.name === upload.name && kind.value === 'video';
+        const tooLarge = Array.from(input.files).some(file =>
+            (input.name === 'video' || videoMode || videoExtensions.test(file.name) || file.type.startsWith('video/'))
+            && file.size > 20 * 1024 * 1024
+        );
+        input.setCustomValidity(tooLarge ? 'حجم هر فیلم نباید بیشتر از ۲۰ مگابایت باشد.' : '');
+    };
     if (kind && upload) {
         const update = () => {
-            upload.accept = kind.value === 'image' ? 'image/*' : kind.value === 'video' ? '.mp4,.webm,.mov,.m4v,.avi,.mkv,.3gp' : '';
-            upload.setCustomValidity('');
+            Array.from(upload.form.elements).filter(input => input.type === 'file' && input.name === upload.name).forEach(input => {
+                input.accept = kind.value === 'image' ? 'image/*' : kind.value === 'video' ? '.mp4,.webm,.mov,.m4v,.avi,.mkv,.3gp' : '';
+                validate(input);
+            });
         };
         kind.addEventListener('change', update);
         update();
     }
-    document.querySelectorAll('input[type="file"]').forEach(input => {
-        input.addEventListener('change', () => {
-            const file = input.files[0];
-            const video = input.name === 'video' || (kind && kind.value === 'video') || (file && /\.(mp4|webm|mov|m4v|avi|mkv|3gp)$/i.test(file.name));
-            input.setCustomValidity(file && video && file.size > 20 * 1024 * 1024 ? 'حجم فیلم نباید بیشتر از ۲۰ مگابایت باشد.' : '');
+    document.addEventListener('change', event => {
+        const input = event.target;
+        if (input.matches('input[type="file"]') && input.name !== 'feedback_file') {
+            validate(input);
             input.reportValidity();
-        });
+        }
     });
 });

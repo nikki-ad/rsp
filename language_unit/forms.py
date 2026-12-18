@@ -36,10 +36,17 @@ class LanguageGroupForm(forms.ModelForm):
 
 
 class LanguageMaterialForm(MultipleUploadsMixin, AttachmentFormMixin, forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["content_type"].choices = [
+            (value, "فایل / PDF / عکس (امکان ترکیب)" if value == "file" else label)
+            for value, label in self.fields["content_type"].choices
+        ]
+
     class Meta:
         model = LanguageMaterial
         fields = ("title", "content_type", "content", "file", "link")
-        labels = {"content": "متن مطلب / توضیحات"}
+        labels = {"content": "متن مطلب / توضیحات", "file": "پیوست‌ها (PDF، عکس و سایر فایل‌ها)"}
         help_texts = {
             "content": "برای نوع متن الزامی است؛ برای فایل، عکس، فیلم و لینک می‌توانید توضیح اختیاری بنویسید.",
         }

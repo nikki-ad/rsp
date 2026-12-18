@@ -31,6 +31,9 @@ class ExtraAttachment(models.Model):
 class MultipleFileInput(forms.ClearableFileInput):
     allow_multiple_selected = True
 
+    class Media:
+        js = ("js/multiple-uploads.js",)
+
 
 class MultipleUploadsMixin:
     """Keep the first file in the existing field and store the remaining files separately."""
@@ -41,9 +44,13 @@ class MultipleUploadsMixin:
         for name, field in self.fields.items():
             if not isinstance(field, forms.FileField):
                 continue
-            field.widget = MultipleFileInput(attrs=field.widget.attrs.copy())
+            attrs = field.widget.attrs.copy()
+            attrs.update({"multiple": True, "data-multiple-uploads": "1"})
+            field.widget = MultipleFileInput(attrs=attrs)
             field.widget.is_required = field.required
             original_clean = field.clean
+            hint = "چند فایل را با هم انتخاب کنید یا با افزودن فایل دیگر، انتخاب‌ها را تکمیل کنید."
+            field.help_text = f"{field.help_text} {hint}".strip()
 
             def clean_files(value, initial=None, *, name=name, clean=original_clean):
                 if not isinstance(value, (list, tuple)):
@@ -72,6 +79,9 @@ class MultipleUploadsMixin:
                 continue
             for upload in uploads:
                 try:
+                    # ModelForm normally validates the primary value only. Apply
+                    # the same model validators to every additional upload too.
+                    self.instance._meta.get_field(name).run_validators(upload)
                     # Run field-specific form validators such as PDF and avatar validation.
                     validator = getattr(self, "clean_" + name, None)
                     if validator:

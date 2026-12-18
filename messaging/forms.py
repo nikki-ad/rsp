@@ -16,7 +16,7 @@ class MessageForm(MultipleUploadsMixin, forms.ModelForm):
 
         labels = {
             "text": "پیام",
-            "file": "فایل",
+            "file": "پیوست‌ها (PDF، عکس و سایر فایل‌ها)",
         }
 
     def clean(self):

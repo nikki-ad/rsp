@@ -6,6 +6,10 @@ from core.uploads import validate_video, VIDEO_EXTENSIONS
 class TeacherFeedbackFormMixin:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["feedback_type"].choices = [
+            (value, "فایل / PDF / عکس (امکان ترکیب)" if value == "file" else label)
+            for value, label in self.fields["feedback_type"].choices
+        ]
         self.fields["teacher_feedback"].widget = forms.Textarea(attrs={"rows": 4})
         self.fields["teacher_feedback"].help_text = "متن پاسخ یا توضیح پیوست؛ توضیحات همراه فایل هم نمایش داده می‌شود."
         self.fields["feedback_file"].help_text = "برای فیلم حداکثر ۲۰ مگابایت. با انتخاب متن، پیوست قبلی از پاسخ کنار گذاشته می‌شود."
