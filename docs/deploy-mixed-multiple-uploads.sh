@@ -20,32 +20,53 @@ trap 'rm -rf -- "$stage"' EXIT
 backup=$(mktemp -d /srv/rsp-backups/mixed-uploads-XXXXXXXX)
 export old_src src app backup
 "$py" - <<'PY'
-import os, shutil
+import os, shutil, hashlib
 from pathlib import Path
 old, new, live, backup = (Path(os.environ[k]) for k in ("old_src", "src", "app", "backup"))
 def content(path):
     return path.read_bytes() if path.is_file() else None
 a = {p.relative_to(old) for p in old.rglob("*") if p.is_file()}
 b = {p.relative_to(new) for p in new.rglob("*") if p.is_file()}
-existing, added = [], []
+existing, added, errors = [], [], []
 for p in sorted(a | b):
     if p.parts[0] == "docs" or content(old/p) == content(new/p):
         continue
     if p not in b:
-        raise SystemExit(f"Deletion not supported: {p}")
-    if content(live/p) != content(old/p) or (p not in a and (live/p).exists()):
-        raise SystemExit(f"Live file differs from base: {p}")
+        errors.append(f"Deletion not supported: {p}")
+        continue
+    live_bytes = content(live/p)
+    if p.as_posix() == "dashboard/forms.py":
+        # The production language-teacher compatibility fix predates this
+        # release but was not captured in the recorded deployment revision.
+        # Accept ONLY the observed, hashed live file and verify that the
+        # new file changes just the announcement upload accept attribute.
+        if live_bytes is None or hashlib.sha256(live_bytes).hexdigest() != "c7d9ab6325edaf1a1ea8d13b4a439cd54144bbfde2661b43f61630774d1181f2":
+            errors.append(f"Unexpected live language-teacher form: {p}")
+            continue
+        original = b'"accept": "image/jpeg,image/png,image/webp,image/gif"'
+        replacement = b'"accept": ".pdf,application/pdf,image/jpeg,image/png,image/webp,image/gif"'
+        if live_bytes.count(original) != 1 or content(new/p) != live_bytes.replace(original, replacement, 1):
+            errors.append(f"Language-teacher fix would not be preserved: {p}")
+            continue
+        print("Verified live language-teacher fix; preserving it exactly.")
+    elif live_bytes != content(old/p) or (p not in a and (live/p).exists()):
+        errors.append(f"Live file differs from base: {p}")
+        continue
     if p.suffix == ".py":
         compile(content(new/p), str(p), "exec")
     if p in a:
-        dest = backup/"files"/p
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(live/p, dest)
         existing.append(p.as_posix())
     else:
         added.append(p.as_posix())
+if errors:
+    raise SystemExit("Preflight failed; no live changes:\n" + "\n".join(errors))
 if not existing or "static/js/multiple-uploads.js" not in added:
     raise SystemExit("Unexpected deployment changes")
+for name in existing:
+    p = Path(name)
+    dest = backup/"files"/p
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(live/p, dest)
 (backup/"existing.txt").write_text("\n".join(existing)+"\n")
 (backup/"added.txt").write_text("\n".join(added)+"\n")
 print("Preflight:", len(existing), "updated,", len(added), "new files")

@@ -210,6 +210,27 @@ class MixedMultipartTests(TestCase):
         self.assertIn("image", response.context["form"].errors)
         self.assertFalse(Announcement.objects.exists())
 
+    def test_language_online_teacher_compatibility_is_preserved(self):
+        from dashboard.forms import LanguageOnlineClassForm
+        from accounts.models import TeacherProfile
+        from accounts.choices import Role
+        # The live compatibility fix accepts both legacy teacher profile IDs
+        # and user IDs, including a teacher whose profile is created on save.
+        new_teacher = get_user_model().objects.create_user(
+            username="compatibility_teacher", role=Role.TEACHER
+        )
+        self.assertFalse(TeacherProfile.objects.filter(user=new_teacher).exists())
+        form = LanguageOnlineClassForm({
+            "title": "Language compatibility", "academic_year": str(self.year.pk),
+            "provider": "skyroom", "skyroom_url": "https://skyroom.example/room",
+            "students": [str(self.student.pk)],
+            "teachers": [str(self.teacher.pk), str(new_teacher.pk)], "is_active": "on",
+        })
+        self.assertTrue(form.is_valid(), form.errors)
+        online = form.save()
+        self.assertEqual(set(online.teachers.values_list("user_id", flat=True)),
+                         {self.tuser.pk, new_teacher.pk})
+
     def test_operator_downloads_respect_supervised_class(self):
         operator = get_user_model().objects.create_user(username="upload_operator", role="operator")
         self.client.force_login(self.tuser)
