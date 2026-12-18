@@ -1,0 +1,22 @@
+{% load static %}
+<div id="rsp-inbox-results" data-rsp-refresh="list">
+    <nav class="rsp-inbox-tabs" aria-label="بخش پیام‌ها">
+        <a class="{% if channel == 'all' %}is-selected{% endif %}" href="?channel=all{% if unread_only %}&amp;filter=unread{% endif %}{% if query %}&amp;q={{ query|urlencode }}{% endif %}">همه پیام‌ها{% if unread_total %} <span>{{ unread_total }}</span>{% endif %}</a>
+        <a class="{% if channel == 'general' %}is-selected{% endif %}" href="?channel=general{% if unread_only %}&amp;filter=unread{% endif %}{% if query %}&amp;q={{ query|urlencode }}{% endif %}">مدرسه{% if general_unread %} <span>{{ general_unread }}</span>{% endif %}</a>
+        <a class="{% if channel == 'language' %}is-selected{% endif %}" href="?channel=language{% if unread_only %}&amp;filter=unread{% endif %}{% if query %}&amp;q={{ query|urlencode }}{% endif %}">زبان{% if language_unread %} <span>{{ language_unread }}</span>{% endif %}</a>
+    </nav>
+    <nav class="rsp-inbox-filters" aria-label="وضعیت خواندن">
+        <a class="{% if not unread_only %}is-selected{% endif %}" href="?channel={{ channel }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}">همه گفتگوها</a>
+        <a class="{% if unread_only %}is-selected{% endif %}" href="?channel={{ channel }}&amp;filter=unread{% if query %}&amp;q={{ query|urlencode }}{% endif %}"><span class="rsp-unread-dot" aria-hidden="true"></span> خوانده‌نشده‌ها</a>
+    </nav>
+    <div class="rsp-inbox-list">
+        {% for conversation in conversations %}
+            {% ifchanged conversation.unread_first %}<h2 class="rsp-inbox-section">{% if conversation.unread_first %}خوانده‌نشده{% else %}گفت‌وگوهای قبلی{% endif %}</h2>{% endifchanged %}
+            {% if conversation.participant_1_id == request.user.pk %}
+                {% include "messaging/conversation_row.html" with other=conversation.participant_2 %}
+            {% else %}
+                {% include "messaging/conversation_row.html" with other=conversation.participant_1 %}
+            {% endif %}
+        {% empty %}<div class="empty-state">{% if unread_only %}پیام خوانده‌نشده‌ای ندارید.{% elif query %}گفت‌وگویی با این نام پیدا نشد.{% else %}هنوز هیچ پیام ارسالی یا دریافتی ندارید.{% endif %}</div>{% endfor %}
+    </div>
+</div>

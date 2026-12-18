@@ -1,0 +1,12 @@
+<a class="rsp-inbox-row {% if conversation.unread_count %}has-unread{% endif %}" href="{% url 'chat_view' conversation.id %}">
+    <span class="rsp-inbox-avatar" aria-hidden="true">{{ other.get_full_name|default:other.username|slice:":1" }}</span>
+    <div class="rsp-inbox-body">
+        <strong>{{ other.get_full_name|default:other.username }}</strong>
+        <p>{% if conversation.latest_sender == request.user.pk %}شما: {% endif %}{% if conversation.latest_text %}{{ conversation.latest_text|truncatechars:72 }}{% else %}فایل پیوست{% endif %}</p>
+        {% if channel == 'all' %}<small>{{ conversation.get_channel_display }}</small>{% endif %}
+    </div>
+    <div class="rsp-inbox-meta">
+        <time>{{ conversation.latest_at|jalali_datetime }}</time>
+        {% if conversation.unread_count %}<span class="rsp-unread-indicator"><span class="rsp-unread-dot" aria-hidden="true"></span>{{ conversation.unread_count }} خوانده‌نشده</span>{% endif %}
+    </div>
+</a>

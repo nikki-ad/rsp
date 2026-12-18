@@ -94,6 +94,10 @@ class LanguageAssignmentSubmission(BaseModel):
     feedback_file = models.FileField(upload_to="teacher_feedback/", blank=True, verbose_name="پیوست پاسخ معلم")
 
     @property
+    def has_answer(self):
+        return bool((self.answer_text or "").strip() or self.file)
+
+    @property
     def has_feedback(self):
         return bool(self.teacher_feedback or self.feedback_file)
 

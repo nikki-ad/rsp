@@ -37,6 +37,12 @@ class AssignmentSubmissionForm(MultipleUploadsMixin, forms.ModelForm):
             "file": "پیوست‌های پاسخ (PDF، عکس و سایر فایل‌ها)",
         }
 
+    def clean(self):
+        data = super().clean()
+        if not (data.get("answer_text") or "").strip() and not data.get("file"):
+            raise forms.ValidationError("حداقل متن پاسخ یا یک فایل ارسال کنید.")
+        return data
+
 
 
 class AssignmentEvaluationForm(MultipleUploadsMixin, TeacherFeedbackFormMixin, forms.ModelForm):

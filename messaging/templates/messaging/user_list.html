@@ -9,11 +9,16 @@
         <p>کاربری را انتخاب کنید تا گفت‌وگو آغاز شود.</p>
     </div>
     <div class="page-header-actions">
-        <a class="btn btn-ghost" href="{% url 'conversation_list' %}">بازگشت به پیام‌ها</a>
+        <a class="btn btn-ghost" href="{% url 'conversation_list' %}?channel={{ channel }}">بازگشت به پیام‌ها</a>
     </div>
 </div>
 
+<div class="filter-bar">
+<a class="btn {% if channel == 'general' %}btn-primary{% else %}btn-ghost{% endif %}" href="?channel=general">مخاطبان مدرسه</a>
+<a class="btn {% if channel == 'language' %}btn-primary{% else %}btn-ghost{% endif %}" href="?channel=language">مخاطبان واحد زبان</a>
+</div>
 <form class="filter-bar" method="get">
+    <input type="hidden" name="channel" value="{{ channel }}">
     <input type="search" name="q" value="{{ query }}" placeholder="جستجو بر اساس نام یا نام خانوادگی">
     <button class="btn btn-primary" type="submit">جستجو</button>
 </form>
@@ -23,10 +28,10 @@
         <div class="list-card">
             <strong>{{ user_item.get_full_name|default:user_item.username }}</strong>
             <div class="meta-row">
-                <span class="badge badge-muted">{{ user_item.get_role_display }}</span>
+                <span class="badge badge-muted">{% if user_item.is_superuser %}مدیر سیستم{% else %}{{ user_item.get_role_display }}{% endif %}</span>
             </div>
             <div class="card-actions">
-                <a class="btn btn-primary" href="{% url 'start_conversation' user_item.id %}">ارسال پیام</a>
+                <a class="btn btn-primary" href="{% if channel == 'language' %}{% url 'start_language_conversation' user_item.id %}{% else %}{% url 'start_conversation' user_item.id %}{% endif %}">ارسال پیام</a>
             </div>
         </div>
     {% empty %}

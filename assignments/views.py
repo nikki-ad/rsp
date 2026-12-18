@@ -1,3 +1,6 @@
+from django.db import transaction
+from core.submission_answers import save_answer, delete_answer
+from django.contrib import messages
 from accounts.permissions import is_operator, school_teacher_only, language_teacher_redirect, is_school_admin
 from core.upload_progress import render_upload_form, upload_success
 from django.contrib.auth.decorators import login_required
@@ -134,6 +137,7 @@ def create_assignment(request, classroom_id):
     )
 
 @login_required
+@transaction.atomic
 def submit_assignment(request, assignment_id):
     student, forbidden = _student_or_forbidden(request)
     if forbidden:
@@ -150,13 +154,22 @@ def submit_assignment(request, assignment_id):
     )
 
 
-    submission = AssignmentSubmission.objects.filter(
+    if request.method == "POST":
+        type(student).objects.select_for_update().get(pk=student.pk)
+    submission = AssignmentSubmission.objects.select_for_update().filter(
         assignment=assignment,
         student=student,
     ).first()
 
 
     if request.method == "POST":
+        if request.POST.get("action") == "delete_response":
+            delete_answer(submission)
+            log_activity(request, action="assignment_submission_deleted",
+                         description=f"پاسخ تکلیف «{assignment.title}» حذف شد.")
+            messages.success(request, "پاسخ قبلی حذف شد. اکنون می‌توانید پاسخ جدید ارسال کنید.")
+            return redirect("submit_assignment", assignment_id=assignment.pk)
+        old_name = submission.file.name if submission else None
 
         form = AssignmentSubmissionForm(
             request.POST,
@@ -166,14 +179,7 @@ def submit_assignment(request, assignment_id):
 
         if form.is_valid():
 
-            if submission is None:
-                submission = form.save(commit=False)
-                submission.assignment = assignment
-                submission.student = student
-                submission.save()
-                form.save_attachments(submission)
-            else:
-                form.save()
+            submission = save_answer(form, submission, old_name, assignment, student, request.user)
 
             log_activity(
                 request,
@@ -208,12 +214,16 @@ def submit_assignment(request, assignment_id):
         )
 
 
+    if request.method == "POST" and submission is not None:
+        submission.refresh_from_db()
+
     return render(
         request,
         "assignments/submit_assignment.html",
         {
             "assignment": assignment,
             "form": form,
+            "submission": submission,
         }
     )
 

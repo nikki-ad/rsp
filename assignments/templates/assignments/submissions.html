@@ -19,7 +19,8 @@
         <div class="list-card">
             <strong>{{ submission.student }}</strong>
 
-            {% if submission.answer_text %}
+            {% if not submission.has_answer %}<p class="badge badge-muted">پاسخ دانش‌آموز حذف شده است؛ در انتظار ارسال مجدد</p>{% endif %}
+{% if submission.answer_text %}
                 <p>{{ submission.answer_text }}</p>
             {% endif %}
 

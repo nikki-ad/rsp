@@ -14,6 +14,7 @@ class MessageForm(MultipleUploadsMixin, forms.ModelForm):
             "file",
         ]
 
+        widgets = {"text": forms.Textarea(attrs={"rows": 2, "placeholder": "پیام خود را بنویسید…"})}
         labels = {
             "text": "پیام",
             "file": "پیوست‌ها (PDF، عکس و سایر فایل‌ها)",

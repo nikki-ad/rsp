@@ -6,6 +6,7 @@
 <a class="btn btn-ghost" href="{% url 'language_group_assignment_list' assignment.group_id %}">بازگشت به تکالیف</a></div>
 <div class="announcement-list">{% for submission in submissions %}<article class="list-card">
 <strong>{{ submission.student }}</strong><small>{{ submission.created_at|jalali_datetime }}</small>
+{% if not submission.has_answer %}<p class="badge badge-muted">پاسخ دانش‌آموز حذف شده است؛ در انتظار ارسال مجدد</p>{% endif %}
 {% if submission.answer_text %}<div>{{ submission.answer_text|linebreaksbr }}</div>{% endif %}
 {% if submission.file %}{% attachment_links submission "file" %}{% if not submission|has_extra_attachments:"file" %}<a class="btn btn-primary" href="{% url 'download_language_submission' submission.id %}">دریافت فایل پاسخ</a>{% endif %}{% endif %}
 {% include "components/teacher_feedback.html" with language_feedback=True %}

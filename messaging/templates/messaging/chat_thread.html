@@ -1,0 +1,15 @@
+{% load rsp_attachments %}
+<div id="rsp-chat-messages" data-rsp-refresh="thread" data-revision="{{ thread_revision }}">
+{% for message in chat_messages %}
+    {% ifchanged message.created_at|jalali_date %}<div class="rsp-chat-date">{{ message.created_at|jalali_date }}</div>{% endifchanged %}
+    <article class="rsp-chat-message {% if message.sender_id == request.user.pk %}rsp-message-mine{% else %}rsp-message-theirs{% endif %}" data-message-id="{{ message.pk }}">
+        {% if message.text %}<div class="rsp-message-text">{{ message.text|linebreaksbr }}</div>{% endif %}
+        {% if message.file %}{% attachment_links message "file" %}
+            {% if not message|has_extra_attachments:"file" %}<a class="rsp-message-file" href="{{ message.file.url }}">دریافت فایل پیوست</a>{% endif %}
+        {% endif %}
+        <div class="rsp-message-meta"><time>{{ message.created_at|date:"H:i" }}</time>
+            {% if message.sender_id == request.user.pk %}<span>{% if message.is_read %}✓ خوانده‌شده{% else %}ارسال‌شده{% endif %}</span>{% endif %}
+        </div>
+    </article>
+{% empty %}<div class="empty-state">هنوز پیامی ارسال نشده است. اولین پیام خود را بنویسید.</div>{% endfor %}
+</div>

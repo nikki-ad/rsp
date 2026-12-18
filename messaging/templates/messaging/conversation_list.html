@@ -1,76 +1,20 @@
 {% extends "base.html" %}
-
+{% load static %}
 {% block title %}پیام‌ها | RSP{% endblock %}
-
 {% block content %}
-<div class="filter-bar">
-    <a class="btn {% if channel == 'general' %}btn-primary{% else %}btn-ghost{% endif %}" href="{% url 'conversation_list' %}?channel=general">پیام‌های مدرسه</a>
-    <a class="btn {% if channel == 'language' %}btn-primary{% else %}btn-ghost{% endif %}" href="{% url 'conversation_list' %}?channel=language">پیام‌های واحد زبان</a>
-</div>
-<div class="page-header">
-    <div>
-        <h1>پیام‌ها</h1>
-        <p>گفت‌وگوهای شما با معلمان، دانش‌آموزان و مدیریت</p>
+<link rel="stylesheet" href="{% static 'css/messaging-inbox.css' %}?v=20261218-2">
+<div class="rsp-inbox">
+    <div class="page-header">
+        <div><h1>پیام‌ها</h1><p>گفت‌وگوهای مدرسه و واحد زبان</p></div>
+        {% if can_start_general or can_start_language %}<a class="btn btn-primary" href="{% url 'user_list_for_messaging' %}?channel={% if channel == 'language' or not can_start_general %}language{% else %}general{% endif %}">+ گفت‌وگوی جدید</a>{% endif %}
     </div>
-    <div class="page-header-actions">
-        {% if request.user.is_superuser or request.user.role == "super_admin" or request.user.role == "school_manager" or can_message_class_students and channel == 'general' %}
-            <a class="btn btn-primary" href="{% url 'user_list_for_messaging' %}">گفت‌وگوی جدید</a>
-        {% endif %}
-    </div>
+    <form class="rsp-inbox-search" method="get">
+        <input type="hidden" name="channel" value="{{ channel }}">
+        {% if unread_only %}<input type="hidden" name="filter" value="unread">{% endif %}
+        <input type="search" name="q" value="{{ query }}" placeholder="جست‌وجو در گفتگوها" aria-label="جست‌وجو در گفتگوها">
+        <button class="btn btn-secondary" type="submit">جست‌وجو</button>
+    </form>
+    {% include "messaging/conversation_rows.html" %}
 </div>
-
-{% if contacts %}
-<div class="dashboard-section">
-    <h2>مخاطبان در دسترس</h2>
-    <p>برای شروع یا ادامه گفتگو، یکی از مدیران یا معلمان کلاس خود را انتخاب کنید.</p>
-    <div class="announcement-list">
-        {% for contact in contacts %}
-        <div class="list-card" style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;">
-            <div>
-                <strong>{{ contact.get_full_name|default:contact.username }}</strong>
-                <span class="badge badge-muted">{% if contact.is_superuser %}مدیر سیستم{% else %}{{ contact.get_role_display }}{% endif %}</span>
-            </div>
-            <a class="btn btn-primary" href="{% url 'start_conversation' contact.id %}">ارسال پیام</a>
-        </div>
-        {% endfor %}
-    </div>
-</div>
-{% endif %}
-
-<div class="announcement-list">
-    {% for conversation in conversations %}
-        <a class="list-card" href="{% url 'chat_view' conversation.id %}" style="text-decoration:none;color:inherit;display:block;">
-            <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;">
-                <strong>
-                    {% if conversation.participant_1 == request.user %}
-                        {{ conversation.participant_2.get_full_name|default:conversation.participant_2.username }}
-                    {% else %}
-                        {{ conversation.participant_1.get_full_name|default:conversation.participant_1.username }}
-                    {% endif %}
-                </strong>
-                {% if conversation.unread_count > 0 %}
-                    <span class="badge badge-danger">{{ conversation.unread_count }} خوانده‌نشده</span>
-                {% endif %}
-            </div>
-
-            <p>
-                {% if conversation.last_message %}
-                    {% if conversation.last_message.text %}
-                        {{ conversation.last_message.text|truncatechars:60 }}
-                    {% elif conversation.last_message.file %}
-                        فایل پیوست
-                    {% endif %}
-                {% else %}
-                    هنوز پیامی ارسال نشده است.
-                {% endif %}
-            </p>
-
-            {% if conversation.last_message_at %}
-                <small>{{ conversation.last_message_at|jalali_datetime }}</small>
-            {% endif %}
-        </a>
-    {% empty %}
-        <div class="empty-state">هنوز گفت‌وگویی وجود ندارد.</div>
-    {% endfor %}
-</div>
+<script src="{% static 'js/messaging-inbox.js' %}?v=20261218-2" defer></script>
 {% endblock %}

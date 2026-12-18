@@ -217,7 +217,9 @@ class StudentExperienceTests(TestCase):
         )
 
     def test_student_sees_teacher_and_manager_as_contacts(self):
-        response = self.client.get(reverse("conversation_list"))
+        inbox = self.client.get(reverse("conversation_list"))
+        self.assertNotContains(inbox, "معلم کلاس")
+        response = self.client.get(reverse("user_list_for_messaging"))
         self.assertContains(response, "معلم کلاس")
         self.assertContains(response, "مدیر مدرسه")
         self.assertContains(response, "مدیر تست")

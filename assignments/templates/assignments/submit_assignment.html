@@ -1,31 +1,38 @@
 {% extends "base.html" %}
 {% load rsp_attachments %}
-
 {% block title %}ارسال پاسخ | RSP{% endblock %}
-
 {% block content %}
 <div class="page-header">
-    <div>
-        <h1>ارسال پاسخ</h1>
-        <p>{{ assignment.title }}</p><p>{{ assignment.author_label }}</p>
+    <div><h1>{% if submission.has_answer %}ویرایش پاسخ{% else %}ارسال پاسخ{% endif %}</h1>
+        <p>{{ assignment.title }}</p>{% if not language %}<p>{{ assignment.author_label }}</p>{% endif %}
     </div>
-    <div class="page-header-actions">
-        <a class="btn btn-ghost" href="{% url 'student_dashboard' %}">بازگشت</a>
-    </div>
+    <a class="btn btn-ghost" href="{% if language %}{% url 'student_language_dashboard' %}{% else %}{% url 'student_assignment_list' %}{% endif %}">بازگشت</a>
 </div>
-
-{% if assignment.description %}
-    <div class="info-banner">{{ assignment.description|default:""|linebreaksbr }}</div>
+{% if assignment.description %}<div class="info-banner">{{ assignment.description|linebreaksbr }}</div>{% endif %}
+{% if language %}{% include "language_unit/assignment_attachments.html" %}{% else %}{% include "assignments/attachments.html" %}{% endif %}
+{% if submission.has_answer %}
+<section class="card" style="margin-block:16px">
+    <h2>پاسخ ارسالی فعلی</h2>
+    {% if submission.answer_text %}<p>{{ submission.answer_text|linebreaksbr }}</p>{% endif %}
+    {% if submission.file %}
+        {% if submission|has_extra_attachments:"file" %}{% attachment_links submission "file" %}
+        {% else %}<a class="btn btn-ghost" href="{% if language %}{% url 'download_language_submission' submission.id %}{% else %}{% url 'download_submission_file' submission.id %}{% endif %}">دریافت فایل فعلی</a>{% endif %}
+    {% endif %}
+    <form method="post" style="margin-top:12px" onsubmit="return confirm('متن و همه فایل‌های پاسخ قبلی حذف شوند؟ بازخورد معلم محفوظ می‌ماند.');">
+        {% csrf_token %}
+        <button class="btn btn-danger" name="action" value="delete_response" type="submit">حذف پاسخ ارسالی</button>
+    </form>
+</section>
 {% endif %}
-
-{% include "assignments/attachments.html" %}
+{% include "components/teacher_feedback.html" with language_feedback=language %}
 <div class="card form-card">
+    <h2>{% if submission.has_answer %}ثبت پاسخ جایگزین{% else %}پاسخ جدید{% endif %}</h2>
+    {% if submission.has_answer %}<p>با انتخاب فایل‌های جدید، تمام فایل‌های پاسخ قبلی جایگزین می‌شوند. اگر فقط متن را تغییر دهید، فایل‌های فعلی باقی می‌مانند.</p>{% endif %}
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {{ form.non_field_errors }}
         {{ form.as_p }}
-        {% attachment_links form.instance %}
-        <button class="btn btn-primary" type="submit">ارسال پاسخ</button>
+        <button class="btn btn-primary" type="submit">ذخیره و ارسال پاسخ</button>
     </form>
 </div>
 {% endblock %}

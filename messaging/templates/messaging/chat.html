@@ -1,54 +1,30 @@
 {% extends "base.html" %}
-{% load rsp_attachments %}
-
+{% load static %}
 {% block title %}گفت‌وگو | RSP{% endblock %}
-
 {% block content %}
-<div class="chat-layout">
-    <div class="chat-header">
-        <h1>گفت‌وگو</h1>
-        <p>
-            {% if conversation.participant_1 == request.user %}
-                با {{ conversation.participant_2.get_full_name|default:conversation.participant_2.username }}
-            {% else %}
-                با {{ conversation.participant_1.get_full_name|default:conversation.participant_1.username }}
-            {% endif %}
-        </p>
+<link rel="stylesheet" href="{% static 'css/messaging-inbox.css' %}?v=20261218-2">
+<div class="chat-layout rsp-chat">
+    <header class="rsp-chat-header">
+        <a class="btn btn-ghost" href="{% url 'conversation_list' %}?channel={{ conversation.channel }}">بازگشت</a>
+        <span class="rsp-inbox-avatar" aria-hidden="true">{{ other_user.get_full_name|default:other_user.username|slice:":1" }}</span>
+        <div><h1>{{ other_user.get_full_name|default:other_user.username }}</h1><small>{{ conversation.get_channel_display }}</small></div>
+    </header>
+    <div class="chat-thread rsp-thread" id="rsp-chat-scroll" tabindex="0" aria-label="تاریخچه گفت‌وگو">
+        {% include "messaging/chat_thread.html" %}
     </div>
-
-    <div class="chat-thread">
-        {% for message in chat_messages %}
-            <div class="bubble {% if message.sender == request.user %}mine{% else %}theirs{% endif %}">
-                <strong>
-                    {% if message.sender == request.user %}
-                        من
-                    {% else %}
-                        {{ message.sender.get_full_name|default:message.sender.username }}
-                    {% endif %}
-                </strong>
-
-                {% if message.text %}
-                    <p>{{ message.text }}</p>
-                {% endif %}
-
-                {% if message.file %}{% attachment_links message %}
-                    <p>{% if not message|has_extra_attachments:"file" %}<a href="{{ message.file.url }}">دریافت فایل</a>{% endif %}</p>
-                {% endif %}
-
-                <small>{{ message.created_at|jalali_datetime }}</small>
-            </div>
-        {% empty %}
-            <div class="empty-state">هنوز پیامی در این گفت‌وگو وجود ندارد.</div>
-        {% endfor %}
-    </div>
-
-    <div class="chat-composer">
+    <div class="chat-composer rsp-chat-composer">
         <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
             {{ form.non_field_errors }}
-            {{ form.as_p }}
+            <div>{{ form.text.errors }}{{ form.text.label_tag }}{{ form.text }}</div>
+            <details class="rsp-chat-attachments" {% if form.file.errors %}open{% endif %}>
+                <summary>پیوست فایل، عکس یا PDF</summary>
+                {{ form.file.errors }}{{ form.file }}
+                <small>{{ form.file.help_text }}</small>
+            </details>
             <button class="btn btn-primary" type="submit">ارسال پیام</button>
         </form>
     </div>
 </div>
+<script src="{% static 'js/messaging-inbox.js' %}?v=20261218-2" defer></script>
 {% endblock %}

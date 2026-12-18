@@ -1,3 +1,5 @@
+from django.db import transaction
+from core.submission_answers import save_answer, delete_answer
 from core.upload_progress import render_upload_form, upload_success
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -194,21 +196,31 @@ def edit_language_assignment(request, assignment_id):
 
 
 @login_required
+@transaction.atomic
 def submit_language_assignment(request, assignment_id):
     student = getattr(request.user, "student_profile", None)
+    if not student:
+        return HttpResponseForbidden("این بخش مخصوص دانش‌آموزان است.")
     assignment = get_object_or_404(
         LanguageAssignment, id=assignment_id, group__students=student,
         group__is_active=True, group__academic_year__status="active",
     )
-    submission = LanguageAssignmentSubmission.objects.filter(
+    if request.method == "POST":
+        type(student).objects.select_for_update().get(pk=student.pk)
+    submission = LanguageAssignmentSubmission.objects.select_for_update().filter(
         assignment=assignment, student=student
     ).first()
-    form = LanguageSubmissionForm(request.POST or None, request.FILES or None, instance=submission)
+    if request.method == "POST" and request.POST.get("action") == "delete_response":
+        delete_answer(submission)
+        log_activity(request, action="language_submission_deleted",
+                     description=f"پاسخ تکلیف زبان «{assignment.title}» حذف شد.")
+        messages.success(request, "پاسخ قبلی حذف شد. اکنون می‌توانید پاسخ جدید ارسال کنید.")
+        return redirect("submit_language_assignment", assignment_id=assignment.pk)
+    old_name = submission.file.name if submission else None
+    form = LanguageSubmissionForm(request.POST if request.method == "POST" else None,
+                                  request.FILES if request.method == "POST" else None, instance=submission)
     if request.method == "POST" and form.is_valid():
-        item = form.save(commit=False)
-        item.assignment, item.student, item.created_by = assignment, student, request.user
-        item.save()
-        form.save_attachments(item)
+        item = save_answer(form, submission, old_name, assignment, student, request.user)
         create_notification(recipient=assignment.teacher.user,
                             notification_type=notification_constants.ASSIGNMENT,
                             title="پاسخ جدید تکلیف زبان",
@@ -216,10 +228,11 @@ def submit_language_assignment(request, assignment_id):
                             url=reverse("language_assignment_submissions", args=[assignment.id]))
         messages.success(request, "پاسخ تکلیف زبان ذخیره شد.")
         return redirect("student_language_dashboard")
-    return render(request, "dashboard/form.html", {
-        "form": form, "page_title": assignment.title,
-        "page_subtitle": assignment.description,
-        "back_url": reverse("student_language_dashboard"),
+    if request.method == "POST" and submission is not None:
+        submission.refresh_from_db()
+    return render(request, "assignments/submit_assignment.html", {
+        "form": form, "assignment": assignment, "submission": submission,
+        "language": True,
     })
 
 

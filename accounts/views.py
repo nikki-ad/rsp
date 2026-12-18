@@ -227,8 +227,8 @@ def student_dashboard(request):
         teachers = classroom.teacher_assignments.filter(teacher__is_language_teacher=False).select_related("teacher__user")
         materials = classroom.materials.select_related("teacher__user").order_by("-created_at")[:1]
         assignments = classroom.assignments.select_related("teacher__user").order_by("-created_at")[:1]
-        submitted_assignment_ids = set(student.assignment_submissions.values_list("assignment_id", flat=True))
         student_submissions = {submission.assignment_id: submission for submission in student.assignment_submissions.select_related("assignment")}
+        submitted_assignment_ids = {key for key, item in student_submissions.items() if item.has_answer}
         assignment_items = [{"assignment": assignment, "submission": student_submissions.get(assignment.id)} for assignment in assignments]
         schedule_lookup = {(item.day, item.period): item.subject for item in classroom.weekly_schedule.all()}
 
